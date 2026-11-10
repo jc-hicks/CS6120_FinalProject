@@ -1,0 +1,84 @@
+% This must be in the first 5 lines to tell arXiv to use pdfLaTeX, which is strongly recommended.
+\pdfoutput=1
+% In particular, the hyperref package requires pdfLaTeX in order to break URLs across lines.
+
+\documentclass[11pt]{article}
+
+% Add the "review" option ([review]) to produce the anonymized, line-numbered version.
+% The style file in this folder is named acl2023.sty (lowercase), so it is loaded as such;
+% this also works on case-sensitive systems such as Overleaf.
+\usepackage{acl2023}
+
+% Standard package includes
+\usepackage{times}
+\usepackage{latexsym}
+
+% For proper rendering and hyphenation of words containing Latin characters (including in bib files)
+\usepackage[T1]{fontenc}
+
+% This assumes your files are encoded as UTF8
+\usepackage[utf8]{inputenc}
+
+% Improves layout and typically saves some space.
+\usepackage{microtype}
+
+% Improves the aesthetics of text in the typewriter font.
+\usepackage{inconsolata}
+
+% If the title and author information does not fit in the area allocated, uncomment the following
+%
+%\setlength\titlebox{<dim>}
+%
+% and set <dim> to something 5cm or larger.
+
+% TODO: replace with the project title.
+\title{Lost in the Neighbor: Indonesian as a Hidden Pivot in LLM Translation}
+
+\author{Yoga Srinivas Reddy Kasireddy \And Nishad Mansoor \And James Hicks}
+
+\begin{document}
+\maketitle
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Dataset.}
+\citet{winata-etal-2023-nusax} created and provided NusaX, which consists of 1,000 Indonesian comments and reviews from the SmSA sentiment dataset that have been translated by native speakers into ten local languages. 
+These translations were released with parallel English sentences, sentiment labels, offical splits, and bilingual lexicons keyed on Indonesian.
+NusaX underlies all three of our research questions. Since every sentence carries the same label in all twelve languages, differences across languages do not come from content, and can be measured for closeness to Indonesian.
+\citeauthor{winata-etal-2023-nusax} train models, whereas we use the corpus to probe multiple off-the-shelf LLMs. For RQ3, the lexicons pair local words with Indonesian ones, so our English substitutes are themselves reached through Indonesian. 
+
+\paragraph{Latent pivot langauges.} 
+\citet{wendler-etal-2024-llamas} asked whether Llama-2 which was trained mostly on English, pivoted through English in its internal layers when performing translation. Using non-English prompts with a single-token answer, and the logit lens, they find three phases within the model.
+Early layers are far from any output token, middle layers decode the right meaning but show preference to its English form, and final layers shift to the input language. The authors interpret the middle phase as a concept space that leans toward English rather than as a literal translation. This paper supplies our method for RQ1, which adapts their code and their filter on words whose translations share a first token. 
+It also extends their English-versus-input contrast with a third candidate, which is the neighbor language. For RQ3, their account supplies the null hypothesis. If local words map straight to the English concept space, English substitutes should repair errors at as well as Indonesian ones. 
+
+\citet{bafna-etal-2025-translation} uses the logit lens to explain generation failures. On word translation across 108 language pairs, models solve the task in a language neutral way first, and then translate the answer to the target language. Failure occurs at the last step, which the authors call the translation barrier. Much of the error is explained by this barrier, especially for low-resource targets. 
+Like use, they locate errors inside the model rather than only scoring the outputs. Our target is always English, where the final step is easiest, so their framework predicts that the sentiment errors in RQ3 arise when the model reads a local-only word. That is the possibility our substitution test isolates.
+
+\paragraph{Related languages as pivots and as interference.}
+
+\citet{ramasethu-etal-2026-linguistically} prompt LLMs with a related and better-resourced pivot language, and few-shot examples to translate low resource languages without fine tuning. Gains are largest when the target is poorly represented in the model's vocabulary, and they are often modest. Gains are also sensitive to how examples are chosen and incosistent for closely related varieties. We adopt their method of using related languages as bridges. However, they supply the related neighbor from outside and measure outside quality. 
+Instead, we ask whether the model itself routes translation through the related language. Their weak gains for close varieties fit our hypothesis that explicit Indonesian should help the closest languages least, which RQ3 can test across its five languages.
+
+\citet{das-2026-quantifying} finds that GPT-5.1 and Gemini 2.5 understand Kamtapuri, a low-resource language that shares its script and much of its vocabulary with Bengali, fairly well (up to 88\% translation accuracy), but replace its distinct words and morphology with Bengali forms when generating.
+\citeauthor{das-2026-quantifying} attributes this to a bias toward the high-resource standard rather than to missing knowledge.
+This is the neighbor interference we hypothesize, seen on the output side, while we look for it on the input side.
+It also affects how RQ3 is measured: untranslated Indonesian or local words in an English output can mislead an English classifier, so they should be counted separately from sentiment flips.
+And since comprehension was relatively strong, RQ3 must show, not assume, that misread local-only words drive the errors.
+
+\paragraph{Sentiment across translation.}
+\citet{mohammad-etal-2016-translation} study translate-then-classify sentiment analysis for Arabic social media posts. An English system applied to English translations is competitive with Arabic systems, but both human and machine translation shift sentiment, which their study traces to poor translations and to words that are used differently in the two languages. RQ3 will use the same pipeline. The authors of this paper measure the effect of translation as a whole, wehareas we trace flips to individual source words and then test a repair. Their finding that even human translation shifts sentiment is also why we validate our classifier using the human English references in NusaX before scoring model outputs.
+
+\citet{koto-etal-2024-zero} pretrain on multilingual sentiment lexicons, with no sentence-level labels, and outperform both models that were fine-tuned on English sentiment data, as well as LLMs like GPT-3.5 on zero-shot sentiment analysis across 34 different languages. These include some low-resource language and code-mixed text. This supports a premise we explore with RQ3, that individual words carry much of a sentence’s sentiment, so mishandling one of them can cause a label to flip. Where they use lexicons to build a classifier, we use NusaX lexicon as an intervention, swapping one word at a time. Their results on the code-mixed text also suggest that some of the mixed-language sentences our substitutions create are not inherently an obstacle.
+
+\paragraph{Supplying word equivalents.}
+\citet{lu-etal-2024-chain} looks to evaluate the trouble LLMs have with rare words in low-resource translation by using chain-of-dictionary prompting appends the translations of selected source words in the target language and in three auxiliary languages. It improves translation on FLORES-200, with the largest gains occurring where plain prompting does worst, and works better than a bilingual dictionary alone. It is the closest prior intervention to our substitution test, and shows how much word-level help can matter. However, there are two differences that influence our design. The authors add hints beside an unchanged sentence, whereas we replace the word in palace. Their auxiliary languages are unrelated to the source, whereas will compare a close neighbor with the target language, which isolates whether relatedness and not just extra lexical information is actually helpful.
+
+\citet{yong-etal-2024-lexc} build training data for extremely low-resource languages by using LexC-Gen: an LLM writes sentiment or topic examples in a high-resource language using words from a bilingual lexicon, and the examples are then translated word by word. Across 17 languages, including 7 of those from NusaX, classifiers trained on this data are competitive with those trained on expert translations. They also beat earlier lexicon based word translation. This shows that word-level lexicon substitution preserves sentiment well enough to train classifiers in our own languages, and supports the validity of our substituted inputs. We use the same kind of resource to translate single words out of a local language in order to identify where the model’s reading fails.
+
+% Entries for the entire Anthology, followed by custom entries
+\bibliography{custom}
+\bibliographystyle{acl_natbib}
+
+\end{document}

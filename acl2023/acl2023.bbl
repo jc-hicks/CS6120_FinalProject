@@ -1,0 +1,49 @@
+\begin{thebibliography}{9}
+\expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
+
+\bibitem[{Bafna et~al.(2025)Bafna, Li, Murray, Mortensen, Yarowsky, Sirin, and Khashabi}]{bafna-etal-2025-translation}
+Niyati Bafna, Tianjian Li, Kenton Murray, David~R. Mortensen, David Yarowsky, Hale Sirin, and Daniel Khashabi. 2025.
+\newblock The translation barrier hypothesis: Multilingual generation with large language models suffers from implicit translation failure.
+\newblock In \emph{Proceedings of the 14th International Joint Conference on Natural Language Processing and the 4th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics}, pages 1541--1568, Mumbai, India. Asian Federation of Natural Language Processing and Association for Computational Linguistics.
+
+\bibitem[{Das(2026)}]{das-2026-quantifying}
+Roumak Das. 2026.
+\newblock Quantifying cross-lingual interference: Algorithmic standardization of {K}amtapuri in large language models.
+\newblock In \emph{Proceedings of the Second Workshop on Language Models for Low-Resource Languages (LoResLM 2026)}, pages 110--113, Rabat, Morocco. Association for Computational Linguistics.
+
+\bibitem[{Koto et~al.(2024)Koto, Beck, Talat, Gurevych, and Baldwin}]{koto-etal-2024-zero}
+Fajri Koto, Tilman Beck, Zeerak Talat, Iryna Gurevych, and Timothy Baldwin. 2024.
+\newblock Zero-shot sentiment analysis in low-resource languages using a multilingual sentiment lexicon.
+\newblock In \emph{Proceedings of the 18th Conference of the European Chapter of the Association for Computational Linguistics (Volume 1: Long Papers)}, pages 298--320, St. Julian's, Malta. Association for Computational Linguistics.
+
+\bibitem[{Lu et~al.(2024)Lu, Yang, Huang, Zhang, Lam, and Wei}]{lu-etal-2024-chain}
+Hongyuan Lu, Haoran Yang, Haoyang Huang, Dongdong Zhang, Wai Lam, and Furu Wei. 2024.
+\newblock Chain-of-dictionary prompting elicits translation in large language models.
+\newblock In \emph{Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing}, pages 958--976, Miami, Florida, USA. Association for Computational Linguistics.
+
+\bibitem[{Mohammad et~al.(2016)Mohammad, Salameh, and Kiritchenko}]{mohammad-etal-2016-translation}
+Saif~M. Mohammad, Mohammad Salameh, and Svetlana Kiritchenko. 2016.
+\newblock How translation alters sentiment.
+\newblock \emph{Journal of Artificial Intelligence Research}, 55:95--130.
+
+\bibitem[{Ramasethu et~al.(2026)Ramasethu, Garg, Allu, Fartale, and Chan}]{ramasethu-etal-2026-linguistically}
+Aishwarya Ramasethu, Rohin Garg, Niyathi Allu, Harshwardhan Fartale, and Dun~Li Chan. 2026.
+\newblock Can linguistically related languages guide {LLM} translation in low-resource settings?
+\newblock In \emph{Proceedings of the Ninth Workshop on Technologies for Machine Translation of Low Resource Languages (LoResMT 2026)}, pages 168--185, Rabat, Morocco. Association for Computational Linguistics.
+
+\bibitem[{Wendler et~al.(2024)Wendler, Veselovsky, Monea, and West}]{wendler-etal-2024-llamas}
+Chris Wendler, Veniamin Veselovsky, Giovanni Monea, and Robert West. 2024.
+\newblock Do llamas work in {E}nglish? {O}n the latent language of multilingual transformers.
+\newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)}, pages 15366--15394, Bangkok, Thailand. Association for Computational Linguistics.
+
+\bibitem[{Winata et~al.(2023)Winata, Aji, Cahyawijaya, Mahendra, Koto, Romadhony, Kurniawan, Moeljadi, Prasojo, Fung, Baldwin, Lau, Sennrich, and Ruder}]{winata-etal-2023-nusax}
+Genta~Indra Winata, Alham~Fikri Aji, Samuel Cahyawijaya, Rahmad Mahendra, Fajri Koto, Ade Romadhony, Kemal Kurniawan, David Moeljadi, Radityo~Eko Prasojo, Pascale Fung, Timothy Baldwin, Jey~Han Lau, Rico Sennrich, and Sebastian Ruder. 2023.
+\newblock {NusaX}: Multilingual parallel sentiment dataset for 10 {I}ndonesian local languages.
+\newblock In \emph{Proceedings of the 17th Conference of the European Chapter of the Association for Computational Linguistics}, pages 815--834, Dubrovnik, Croatia. Association for Computational Linguistics.
+
+\bibitem[{Yong et~al.(2024)Yong, Menghini, and Bach}]{yong-etal-2024-lexc}
+Zheng~Xin Yong, Cristina Menghini, and Stephen Bach. 2024.
+\newblock {LexC-Gen}: Generating data for extremely low-resource languages with large language models and bilingual lexicons.
+\newblock In \emph{Findings of the Association for Computational Linguistics: EMNLP 2024}, pages 13990--14009, Miami, Florida, USA. Association for Computational Linguistics.
+
+\end{thebibliography}
