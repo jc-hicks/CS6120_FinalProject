@@ -46,3 +46,24 @@ def lexicon_stats(lang_name):
         "usable_words": len(usable),
     }
     return stats, usable
+
+"""Words in both sentences / words in either sentence."""
+def jaccard(sentence_a, sentence_b):
+    words_a, words_b = set(clean_words(sentence_a)), set(clean_words(sentence_b))
+    if not words_a or not words_b:
+        return None
+    return len(words_a & words_b) / len(words_a | words_b)
+
+"""Average Jaccard overlap for every pair of languages."""
+def pairwise_similarity(sentences, names):
+    matrix = pd.DataFrame(index=names, columns=names, dtype=float)
+    for a in names:
+        for b in names:
+            if a == b:
+                matrix.loc[a, b] = 1.0          # a language fully overlaps itself
+                continue
+            pairs = sentences[[a, b]].dropna()
+            scores = [jaccard(x, y) for x, y in zip(pairs[a], pairs[b])]
+            scores = [s for s in scores if s is not None]
+            matrix.loc[a, b] = sum(scores) / len(scores)
+    return matrix

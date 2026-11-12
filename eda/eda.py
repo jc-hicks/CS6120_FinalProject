@@ -2,7 +2,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from eda.constants import LANGS, IND, ENG, FIGURES_DIR, TABLES_DIR
 from eda.data_utils import load_split
-from eda.analysis import closeness, lexicon_stats
+from eda.analysis import closeness, lexicon_stats, pairwise_similarity
 
 
 def step1_load():
@@ -63,6 +63,40 @@ def step6_charts(summary):
     plt.savefig(FIGURES_DIR / "usable_words.png")
     plt.close()
 
+def step7_heatmap(test):
+    names = list(LANGS.values()) + [IND]
+    codes = list(LANGS.keys()) + ["ind"]
+    matrix = pairwise_similarity(test, names)
+    matrix.index, matrix.columns = codes, codes
+    matrix.to_csv(TABLES_DIR / "pairwise_similarity.csv")
+
+    order = matrix["ind"].sort_values(ascending=False).index   # closest to Indonesian first
+    matrix = matrix.loc[order, order]
+
+    fig, ax = plt.subplots(figsize=(7, 6))
+    im = ax.imshow(matrix.values, cmap="Blues")
+    ax.set_xticks(range(len(order)), order, rotation=45)
+    ax.set_yticks(range(len(order)), order)
+    for i in range(len(order)):
+        for j in range(len(order)):
+            ax.text(j, i, f"{matrix.values[i, j]:.2f}", ha="center", va="center", fontsize=7)
+    fig.colorbar(im, ax=ax, label="Word overlap (Jaccard)")
+    ax.set_title("Pairwise word overlap between languages")
+    fig.tight_layout()
+    fig.savefig(FIGURES_DIR / "pairwise_similarity.png")
+    plt.close(fig)
+
+def step8_scatter(summary):
+    fig, ax = plt.subplots()
+    ax.scatter(summary["word_share"], summary["pct_same_spelling"])
+    for _, row in summary.iterrows():
+        ax.annotate(row["lang"], (row["word_share"], row["pct_same_spelling"]))
+    ax.set_xlabel("Word share with Indonesian (sentences)")
+    ax.set_ylabel("% lexicon words spelled like Indonesian")
+    ax.set_title("Two views of closeness to Indonesian")
+    fig.tight_layout()
+    fig.savefig(FIGURES_DIR / "closeness_vs_spelling.png")
+    plt.close(fig)
 
 def main():
     test = step1_load()
@@ -71,6 +105,8 @@ def main():
     lexicon_table, usable_words = step4_usable_words()
     summary = step5_save(closeness_table, lexicon_table, usable_words)
     step6_charts(summary)
+    step7_heatmap(test)
+    step8_scatter(summary)
 
 if __name__ == "__main__":
     main()
