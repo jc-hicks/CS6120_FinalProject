@@ -1,4 +1,4 @@
-\begin{thebibliography}{15}
+\begin{thebibliography}{16}
 \expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
 
 \bibitem[{Bafna et~al.(2025)Bafna, Li, Murray, Mortensen, Yarowsky, Sirin, and
@@ -28,6 +28,13 @@ Mor Geva, Avi Caciularu, Kevin~Ro Wang, and Yoav Goldberg. 2022.
   concepts in the vocabulary space.
 \newblock In \emph{Proceedings of the 2022 Conference on Empirical Methods in
   Natural Language Processing}.
+
+\bibitem[{Hutto and Gilbert(2014)}]{hutto-gilbert-2014-vader}
+C.~J. Hutto and Eric Gilbert. 2014.
+\newblock {VADER}: A parsimonious rule-based model for sentiment analysis of
+  social media text.
+\newblock In \emph{Proceedings of the International AAAI Conference on Web and
+  Social Media}, volume~8, pages 216--225.
 
 \bibitem[{Kojima et~al.(2024)Kojima, Okimura, Iwasawa, Yanaka, and
   Matsuo}]{kojima-etal-2024-multilingual}

@@ -122,26 +122,29 @@ If a local word is spelled like its Indonesian translation, seeing Indonesian in
 \small
 \setlength{\tabcolsep}{4pt}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{lrlrrr}
+\begin{tabular}{lrlrrrrr}
 \toprule
-Lang & Jac.\ ind & Nearest & Jac. & Share & Usable \\
+Lang & Jac.\ ind & Nearest & Jac. & Share & Usable & LO & Clean \\
 \midrule
-min & 0.287 & bjn & 0.200 & 0.43 & 444 \\
-bjn & 0.267 & min & 0.200 & 0.41 & 530 \\
-ban & 0.208 & jav & 0.176 & 0.32 & 803 \\
-jav & 0.192 & ban & 0.176 & 0.31 & 698 \\
-sun & 0.190 & min & 0.155 & 0.30 & 763 \\
-nij & 0.166 & bjn & 0.125 & 0.26 & 512 \\
-ace & 0.156 & min & 0.129 & 0.25 & 794 \\
-mad & 0.137 & min & 0.118 & 0.22 & 988 \\
-bbc & 0.113 & min & 0.099 & 0.18 & 1446 \\
-bug & 0.080 & sun & 0.075 & 0.14 & 878 \\
+min & 0.287 & bjn & 0.200 & 0.43 & 444 & 23 & 125 \\
+bjn & 0.267 & min & 0.200 & 0.41 & 530 & 56 & 181 \\
+ban & 0.208 & jav & 0.176 & 0.32 & 803 & 36 & 175 \\
+jav & 0.192 & ban & 0.176 & 0.31 & 698 & 29 & 141 \\
+sun & 0.190 & min & 0.155 & 0.30 & 763 & 39 & 199 \\
+nij & 0.166 & bjn & 0.125 & 0.26 & 512 & 45 & 175 \\
+ace & 0.156 & min & 0.129 & 0.25 & 794 & 63 & 193 \\
+mad & 0.137 & min & 0.118 & 0.22 & 988 & 48 & 173 \\
+bbc & 0.113 & min & 0.099 & 0.18 & 1446 & 62 & 213 \\
+bug & 0.080 & sun & 0.075 & 0.14 & 878 & 56 & 161 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{Closeness to Indonesian on the NusaX test split, sorted by Jaccard overlap with Indonesian. Jac.\ ind: average sentence-level Jaccard word overlap with Indonesian. Nearest: the local language with the highest overlap, and Jac.\ its overlap. Share: average fraction of local words that also appear in the Indonesian sentence. Usable: lexicon words available for RQ1. Every local language overlaps more with Indonesian than with any other local language.}
+\caption{Closeness to Indonesian on the NusaX test split, sorted by Jaccard overlap with Indonesian. Jac.\ ind: average sentence-level Jaccard word overlap with Indonesian. Nearest: the local language with the highest overlap, and Jac.\ its overlap. Share: average fraction of local words that also appear in the Indonesian sentence. Usable: lexicon words available for RQ1. LO: \% of test sentences with a local-only sentiment word (RQ3). Clean: sentences, over all splits, with such a word whose Indonesian and English substitutes both appear in the parallel sentences. Every local language overlaps more with Indonesian than with any other local language.}
 \label{tab:eda}
 \end{table}
+
+\paragraph{Sentiment words for RQ3.}
+The lexicon has no polarity labels, so we score each Indonesian headword by the mean VADER valence \citep{hutto-gilbert-2014-vader} of its English translations, counting $|\mathrm{mean}| \geq 0.5$ as polar. We also exclude by hand words that are polar only through an unrelated sense, such as \textit{seperti} ``like''. This leaves 311 of 477 headwords polar. A matched local word is local-only if it is neither identical to nor a near-cognate of (normalized edit similarity $\geq 0.7$) any word in the Indonesian parallel sentence or its own headword. Such words occur in 23--63\% of test sentences (LO in Table~\ref{tab:eda}). They are rarest in Minangkabau, the closest language, and in Javanese. Substitutes are often ambiguous: 52\% of matches map to several headwords. The headword appears in the parallel sentence, possibly affixed, for only 40\% of matches, and an English translation appears in the reference for 41\%. Keeping sentences with a match where both appear leaves 125--213 per language over all splits (Clean). Labels also rest partly on topic. 79\% of neutral Indonesian sentences contain no polar headword, and none of the 15 strongest neutral features of an English bag-of-words classifier (0.745 test accuracy) is a sentiment word. Among them are domain nouns such as \textit{toyota} and \textit{jakarta}.
 
 \section{Method}
 \label{sec:method}
@@ -167,14 +170,14 @@ Our preliminary RQ1 result is the word inventory in Section~\ref{sec:data}: ever
 TODO (Nishad).
 
 \paragraph{RQ3.}
-TODO (James).
+Section~\ref{sec:data} shapes the RQ3 design. Clean test samples (52--81 sentences per language) would yield few flips, so we will score all 1,000 sentences except the five few-shot examples. We take both substitutes from the parallel sentences, so the Indonesian and English conditions get the same sense choice. We pool neutral flips across languages, since each language has only 9--29 clean neutral sentences. Finally, the lexicon misses frequent sentiment words such as \textit{enak} ``tasty (20\% of Indonesian sentences). To test whether errors concentrate on local-only words, we will therefore use RQ2's labeler and threshold rather than the lexicon.
 
 \section{Next Steps and Risks}
 \label{sec:next}
 Over the coming weeks we will run the three experiments in order of our questions: the logit-lens analysis across all ten languages and both models (RQ1), the masking experiments with matched controls (RQ2), and the substitution experiments on five languages (RQ3). The main risks have fallbacks. If the logit lens behaves inconsistently on Gemma 4, the robustness model provides a second reading; if the first-token filter leaves too few words for some languages, we will report their counts and rely on the remaining languages; and if baseline quality is near floor for the most distant languages, masking effects there will be interpreted cautiously.
 
 \section*{Limitations}
-The local-language sentences in NusaX were translated from Indonesian, so translators may have retained Indonesian words, inflating measured overlap. The lexicon was partly augmented with PanLex and links local words to English only through Indonesian, so some English senses may not fit a given local word. Our word-level overlap ignores morphology, counting words that share a root but differ in affixes as different. Finally, our conclusions rest on one main model and one robustness model and may not generalize to other model families.
+The local-language sentences in NusaX were translated from Indonesian, so translators may have retained Indonesian words, inflating measured overlap. The lexicon was partly augmented with PanLex and links local words to English only through Indonesian, so some English senses may not fit a given local word. RQ3's polarity labels rely on English VADER scores and a hand-made exclusion list. Our word-level overlap ignores morphology, counting words that share a root but differ in affixes as different. Finally, our conclusions rest on one main model and one robustness model and may not generalize to other model families.
 
 % Entries for the entire Anthology, followed by custom entries
 \bibliography{custom}

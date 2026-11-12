@@ -1,53 +1,51 @@
-This is BibTeX, Version 0.99e
+This is BibTeX, Version 0.99e (TeX Live 2026)
 Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: acl2023.aux
-Reallocating 'name_of_file' (item size: 1) to 7 items.
-Reallocating 'name_of_file' (item size: 1) to 11 items.
 The style file: acl_natbib.bst
-Reallocating 'glb_str_end' (item size: 4) to 20 items.
-Reallocating 'glb_str_ptr' (item size: 4) to 20 items.
-Reallocating 'global_strs' (item size: 1) to 4000000 items.
-Reallocating 'singl_function' (item size: 4) to 100 items.
+Reallocated glb_str_ptr (elt_size=4) to 20 items from 10.
+Reallocated global_strs (elt_size=200001) to 20 items from 10.
+Reallocated glb_str_end (elt_size=4) to 20 items from 10.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
 Database file #1: custom.bib
-Reallocating 'wiz_functions' (item size: 4) to 6000 items.
-You've used 15 entries,
+Reallocated wiz_functions (elt_size=4) to 6000 items from 3000.
+You've used 16 entries,
             3571 wiz_defined-function locations,
-            776 strings with 10306 characters,
-and the built_in function-call counts, 13578 in all, are:
-= -- 1150
-> -- 776
-< -- 9
-+ -- 253
-- -- 234
-* -- 914
-:= -- 1967
-add.period$ -- 68
-call.type$ -- 15
-change.case$ -- 181
-chr.to.int$ -- 15
-cite$ -- 15
-duplicate$ -- 923
-empty$ -- 925
-format.name$ -- 277
-if$ -- 2973
+            783 strings with 10529 characters,
+and the built_in function-call counts, 14401 in all, are:
+= -- 1230
+> -- 799
+< -- 12
++ -- 260
+- -- 240
+* -- 961
+:= -- 2073
+add.period$ -- 72
+call.type$ -- 16
+change.case$ -- 190
+chr.to.int$ -- 16
+cite$ -- 16
+duplicate$ -- 983
+empty$ -- 989
+format.name$ -- 288
+if$ -- 3163
 int.to.chr$ -- 1
 int.to.str$ -- 1
-missing$ -- 191
-newline$ -- 79
-num.names$ -- 60
-pop$ -- 443
+missing$ -- 203
+newline$ -- 84
+num.names$ -- 64
+pop$ -- 472
 preamble$ -- 1
-purify$ -- 138
+purify$ -- 144
 quote$ -- 0
-skip$ -- 586
+skip$ -- 632
 stack$ -- 0
-substring$ -- 487
-swap$ -- 474
-text.length$ -- 8
+substring$ -- 530
+swap$ -- 508
+text.length$ -- 10
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 135
+type$ -- 144
 warning$ -- 0
-while$ -- 71
+while$ -- 77
 width$ -- 0
-write$ -- 208
+write$ -- 222
