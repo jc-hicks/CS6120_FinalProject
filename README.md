@@ -56,6 +56,16 @@ df = pd.DataFrame(
 Some source cells are unusable and are left out by default. See
 [data/README.md](data/README.md) for what the loader changes and why.
 
+## Exploratory analysis
+
+[eda_rq3.ipynb](eda_rq3.ipynb) checks RQ3's feasibility (sentiment-word
+coverage, substitutes, label dependence) and ends with a summary of findings.
+Its tables and figures are in [results/eda/](results/eda/). Besides pandas,
+scikit-learn and matplotlib it needs `pip install vaderSentiment`.
+
+`neighbor.words` finds lexicon words in sentences and labels them shared,
+near-cognate or local-only against the Indonesian parallel.
+
 ## Tests
 
 ```

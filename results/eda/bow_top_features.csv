@@ -1,0 +1,18 @@
+,english,english,english,indonesian,indonesian,indonesian
+,negative,neutral,positive,negative,neutral,positive
+0,like*,by,good*,tidak,tolong,enak
+1,was,may,great*,sekarang,konsep,sangat
+2,now,get,place,kurang,email,pernah
+3,so,concept,delicious*,sudah,benar-benar,buat
+4,too,account,and,saja,mulai,tempat
+5,no*,towards,services,indosat,bulan,cocok*
+6,indosat,toyota,satisfied*,kecewa*,dia,nyaman
+7,already,one,never,mengecewakan,dapat,pas
+8,aren't,jakarta,cool*,mahal,djarum,barangnya
+9,not,working,amazing*,ini,hai,tempatnya
+10,tiring,will,perfect*,melelahkan,boleh,baik*
+11,nothing,then,food,telkomsel,kerja,banget
+12,should,check,really,kotor*,bekerja,pemandangan
+13,can't,ones,nice*,sekali,bali,oke*
+14,nowadays,info,here,dunia,jam,pelayanan
+sentiment words %,13.0,0.0,53.0,13.0,0.0,20.0
