@@ -1,6 +1,8 @@
 import pandas as pd
-from eda.constants import IND
+from eda.constants import IND, ENG, LANGS
 from eda.data_utils import load_lexicon
+from neighbor.data import load_lexicon as load_clean_lexicon
+from neighbor.words import GROUPS, LABELS, NEAR_COGNATE, label_sentence
 
 
 """Cleaning - Lowercase, remove simple punctuation, split into words."""
@@ -67,3 +69,116 @@ def pairwise_similarity(sentences, names):
             scores = [s for s in scores if s is not None]
             matrix.loc[a, b] = sum(scores) / len(scores)
     return matrix
+
+# ---------------------------------------------------------------------------
+# RQ2: shared, near-cognate and local-only words
+# ---------------------------------------------------------------------------
+# These use the cleaned corpus from neighbor.data, which drops the flagged
+# cells (such as the misaligned Ngaju rows), and the labeler in neighbor.words,
+# which the masking experiment will reuse.
+
+
+"""One row per word of every local sentence, with its RQ2 label."""
+def label_corpus(sentences, lang_names):
+    rows = []
+    for sentence in sentences:
+        indonesian = sentence.text.get(IND)
+        if indonesian is None:
+            continue
+        for name in lang_names:
+            local = sentence.text.get(name)
+            if local is None:
+                continue
+            words = label_sentence(local, indonesian, sentence.text.get(ENG))
+            for w in words:
+                rows.append({
+                    "lang": name, "id": sentence.id, "index": w.index,
+                    "n_words": len(words), "word": w.text, "label": w.label,
+                    "match": w.match, "similarity": round(w.similarity, 3),
+                    "length": len(w.text),
+                    "position": w.index / max(len(words) - 1, 1),
+                })
+    return pd.DataFrame(rows)
+
+
+"""Percent of each language's words that fall under each label."""
+def label_shares(words):
+    counts = words.groupby(["lang", "label"]).size().unstack(fill_value=0)
+    counts = counts.reindex(columns=list(LABELS), fill_value=0)
+    shares = counts.div(counts.sum(axis=1), axis=0) * 100
+    shares["words"] = counts.sum(axis=1)
+    return shares.round(1)
+
+
+"""For each language and group: how many sentences can be masked, and how much."""
+def group_coverage(words):
+    sentences = words.groupby("lang")["id"].nunique()
+    rows = []
+    for (lang, group), part in words[words["label"].isin(GROUPS)].groupby(["lang", "label"]):
+        per_sentence = part.groupby("id").size()
+        rows.append({
+            "lang": lang, "group": group,
+            "pct_sentences": round(100 * len(per_sentence) / sentences[lang], 1),
+            "mean_per_sentence": round(per_sentence.sum() / sentences[lang], 2),
+            "mean_length": round(part["length"].mean(), 2),
+            "mean_position": round(part["position"].mean(), 2),
+        })
+    return pd.DataFrame(rows)
+
+
+"""Percent of each group's words with a length-matched control in the same sentence.
+
+A random control mask for a group is drawn from the sentence's other content
+words. A word can be matched on length if some word outside its group, in the
+same sentence, is within ``tolerance`` characters of it.
+"""
+def length_matchable(words, tolerance=1):
+    content = words[words["label"].isin(GROUPS)]
+    rows = []
+    for (lang, group), part in content.groupby(["lang", "label"]):
+        others = content[(content["lang"] == lang) & (content["label"] != group)]
+        other_lengths = others.groupby("id")["length"].apply(list).to_dict()
+        matched = [
+            any(abs(length - o) <= tolerance for o in other_lengths.get(sid, []))
+            for sid, length in zip(part["id"], part["length"])
+        ]
+        rows.append({"lang": lang, "group": group,
+                     "pct_length_matchable": round(100 * sum(matched) / len(matched), 1)})
+    return pd.DataFrame(rows)
+
+
+"""How often a near-cognate's Indonesian match agrees with the lexicon.
+
+Only near-cognates whose local form is in the lexicon can be checked. A match
+agrees if it is one of the form's Indonesian headwords, or starts or ends with
+one, so that affixed forms like "rasanya" for "rasa" count. Many correct
+cognates still fail this check because the lexicon lists a synonym, so the
+rate is a lower bound on precision.
+"""
+def cognate_agreement(words):
+    rows = []
+    for lang, part in words[words["label"] == NEAR_COGNATE].groupby("lang"):
+        lexicon = {}
+        for entry in load_clean_lexicon(LANGS.get(lang, lang)):
+            lexicon.setdefault(entry.local.lower(), set()).add(entry.indonesian.lower())
+        checked = agreed = 0
+        for word, match in zip(part["word"].str.lower().str.strip("'"), part["match"]):
+            if word not in lexicon:
+                continue
+            checked += 1
+            agreed += any(
+                match == h or (len(h) >= 3 and (match.startswith(h) or match.endswith(h)))
+                for h in lexicon[word]
+            )
+        rows.append({"lang": lang, "near_cognates": len(part), "in_lexicon": checked,
+                     "pct_agree": round(100 * agreed / checked, 1) if checked else None})
+    return pd.DataFrame(rows)
+
+
+"""A random sample of content words to label by hand, with an empty column for the label."""
+def handcheck_sample(words, langs, n_per_lang=25, seed=0):
+    content = words[words["label"].isin(GROUPS) & words["lang"].isin(langs)]
+    sample = (content.groupby("lang", group_keys=False)
+              .apply(lambda g: g.sample(min(n_per_lang, len(g)), random_state=seed)))
+    sample = sample[["lang", "id", "word", "match", "similarity", "label"]]
+    return sample.assign(human_label="")
