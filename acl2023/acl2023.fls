@@ -201,6 +201,12 @@ INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/latex-fonts/lasy9.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/latex-fonts/lasy5.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmr8t.vf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmr8r.tfm
+INPUT ./acl2023.bbl
+INPUT ./acl2023.bbl
+INPUT acl2023.bbl
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8t.tfm
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmri8t.vf
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8r.tfm
 INPUT ../eda/figures/rq2_word_groups.png
 INPUT ../eda/figures/rq2_word_groups.png
 INPUT ../eda/figures/rq2_word_groups.png
@@ -209,12 +215,6 @@ INPUT ../eda/figures/rq2_word_groups.png
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/cm/cmmi10.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/cm/cmsy10.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/latex-fonts/lasy10.tfm
-INPUT ./acl2023.bbl
-INPUT ./acl2023.bbl
-INPUT acl2023.bbl
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8t.tfm
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmri8t.vf
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8r.tfm
 INPUT acl2023.aux
 INPUT ./acl2023.out
 INPUT ./acl2023.out

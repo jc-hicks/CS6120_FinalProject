@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.22)  13 NOV 2026 09:33
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.22)  13 NOV 2026 10:06
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -472,29 +472,31 @@ File: ulasy.fd 1998/08/17 v2.2e LaTeX symbol font definitions
 
 
 ]
-Underfull \hbox (badness 10000) in paragraph at lines 86--87
+Underfull \hbox (badness 10000) in paragraph at lines 77--78
  []\T1/ptm/b/n/10.95 (+20) Language-specific pro-cess-ing. [][]\T1/ptm/m/n/10.9
 5 (+20) Tang et al.[][]
  []
 
-[2] [3]
+[2]
+Underfull \vbox (badness 2837) has occurred while \output is active []
+
+ [3]
 LaTeX Font Info:    External font `cmex10' loaded for size
-(Font)              <9> on input line 148.
+(Font)              <9> on input line 133.
 LaTeX Font Info:    External font `cmex10' loaded for size
-(Font)              <5> on input line 148.
- [4]
-<../eda/figures/rq2_word_groups.png, id=123, 505.89pt x 325.215pt>
+(Font)              <5> on input line 133.
+
+[4] [5] (./acl2023.bbl [6])
+<../eda/figures/rq2_word_groups.png, id=155, 505.89pt x 325.215pt>
 File: ../eda/figures/rq2_word_groups.png Graphic file (type png)
 <use ../eda/figures/rq2_word_groups.png>
 Package pdftex.def Info: ../eda/figures/rq2_word_groups.png  used on input line
- 163.
+ 196.
 (pdftex.def)             Requested size: 219.08614pt x 140.84212pt.
 LaTeX Font Info:    External font `cmex10' loaded for size
-(Font)              <10.95> on input line 169.
- [5 <../eda/figures/rq2_word_groups.png>] (./acl2023.bbl [6]
-[7]) [8
-
-] (./acl2023.aux)
+(Font)              <10.95> on input line 203.
+ [7 <../eda/figures/rq2_word_groups.png>]
+(./acl2023.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
@@ -503,23 +505,23 @@ Package rerunfilecheck Info: File `acl2023.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 14292 strings out of 467525
- 229137 string characters out of 5418982
- 691384 words of memory out of 5000000
- 42620 multiletter control sequences out of 15000+600000
- 675836 words of font info for 307 fonts, out of 8000000 for 9000
+ 14294 strings out of 467525
+ 229171 string characters out of 5418982
+ 690559 words of memory out of 5000000
+ 42624 multiletter control sequences out of 15000+600000
+ 675516 words of font info for 305 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 90i,10n,93p,1389b,613s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 90i,10n,93p,1216b,611s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb
 ></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb><
 /usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></
 usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/local/
 texlive/2026/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/local/texlive/20
 26/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on acl2023.pdf (8 pages, 163872 bytes).
+Output written on acl2023.pdf (7 pages, 161859 bytes).
 PDF statistics:
- 216 PDF objects out of 1000 (max. 8388607)
- 190 compressed objects within 2 object streams
- 61 named destinations out of 1000 (max. 500000)
+ 213 PDF objects out of 1000 (max. 8388607)
+ 188 compressed objects within 2 object streams
+ 62 named destinations out of 1000 (max. 500000)
  39942 words of extra memory for PDF output out of 42996 (max. 10000000)
 

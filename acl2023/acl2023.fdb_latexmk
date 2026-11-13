@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex acl2023"] 1794580392.80434 "acl2023.aux" "acl2023.bbl" "acl2023" 1794580393.4009 0
+["bibtex acl2023"] 1794582368.74768 "acl2023.aux" "acl2023.bbl" "acl2023" 1794582369.43771 0
   "./acl_natbib.bst" 1667458910 47709 d9d0ab22329e3318a3d1b2ae6abaab62 ""
-  "./custom.bib" 1794580387.35635 9978 6a84f94e563fc9cb79ddafa02e6d1db2 ""
-  "acl2023.aux" 1794580393.25986 4698 cd3ff686f16905199de884bbf2d30878 "pdflatex"
+  "./custom.bib" 1794582368.69418 9993 3c860924053e1daac32e492654ae62c6 ""
+  "acl2023.aux" 1794582369.28437 4888 3f3f5ae30ac69b666b0782c29654e499 "pdflatex"
   (generated)
   "acl2023.bbl"
   "acl2023.blg"
   (rewritten before read)
-["pdflatex"] 1794580392.86559 "acl2023.tex" "acl2023.pdf" "acl2023" 1794580393.40099 0
+["pdflatex"] 1794582368.8163 "acl2023.tex" "acl2023.pdf" "acl2023" 1794582369.4378 0
   "../eda/figures/rq2_word_groups.png" 1794580336.53985 55967 417bd449deb2a87708844ad15011e803 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "/usr/local/texlive/2026/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
@@ -112,11 +112,11 @@
   "/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1794338094 5573038 b99aad5e4898a9034e953632f940512b ""
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1774209607 3636776 dc5fa9b6b1453b9d196cd42edf876004 ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
-  "acl2023.aux" 1794580393.25986 4698 cd3ff686f16905199de884bbf2d30878 "pdflatex"
-  "acl2023.bbl" 1794580392.86404 9510 310c7e6b7fb23bdbd2534219b395ecb6 "bibtex acl2023"
-  "acl2023.out" 1794580393.06706 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
+  "acl2023.aux" 1794582369.28437 4888 3f3f5ae30ac69b666b0782c29654e499 "pdflatex"
+  "acl2023.bbl" 1794582368.81396 9525 0aecd3083d936a0d8cc2c507c5fa00a9 "bibtex acl2023"
+  "acl2023.out" 1794582369.07379 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
   "acl2023.sty" 1667458910 11221 0cc89fa8e5891a5b6a48f16ecda8a85c ""
-  "acl2023.tex" 1794580387.35619 30052 ce6750199aa8448342c29ab973a6a3eb ""
+  "acl2023.tex" 1794582368.69396 28216 81dcdddde1723eb606338f903c4046d6 ""
   (generated)
   "acl2023.aux"
   "acl2023.log"
