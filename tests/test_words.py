@@ -1,4 +1,4 @@
-"""Run with: python3 -m unittest discover tests, or run this file directly."""
+"""Tests for the RQ2 word labeler. Run with: python3 -m unittest discover tests"""
 
 import sys
 import unittest
@@ -6,97 +6,104 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from neighbor.data import LexiconEntry, load_lexicon, load_sentences
+from neighbor.data import LOCAL_LANGUAGES, load_sentences
 from neighbor.words import (
+    LABELS,
     LOCAL_ONLY,
+    NAME,
     NEAR_COGNATE,
+    NUMBER,
     SHARED,
-    LexiconIndex,
-    contains,
-    group,
-    is_local_only,
+    is_near_cognate,
+    label_sentence,
     similarity,
     tokenize,
 )
 
 
-def entry(local, indonesian, *english):
-    return LexiconEntry(local, indonesian, english)
+def labels(local, indonesian, english=None):
+    return {w.text: w.label for w in label_sentence(local, indonesian, english)}
 
 
 class TokenizeTests(unittest.TestCase):
-    def test_keeps_hyphens_and_glottal_apostrophes_and_drops_punctuation(self):
-        self.assertEqual(
-            tokenize("Ladde' makanja', baik-baik saja!"),
-            ["ladde'", "makanja'", "baik-baik", "saja"],
-        )
+    def test_keeps_hyphens_and_glottal_stops(self):
+        words = [w for w, _, _ in tokenize("anre-anre pera', mega!")]
+        self.assertEqual(words, ["anre-anre", "pera'", "mega"])
 
-    def test_lowercases_and_folds_diacritics(self):
-        self.assertEqual(tokenize("Bulâ ENGKO’"), ["bula", "engko'"])
+    def test_skips_lone_apostrophes(self):
+        self.assertEqual([w for w, _, _ in tokenize("a ' b")], ["a", "b"])
+
+    def test_offsets_point_into_the_sentence(self):
+        sentence = "Iya bener, deknen lagi jaga warung."
+        for word, start, end in tokenize(sentence):
+            self.assertEqual(sentence[start:end], word)
 
 
 class SimilarityTests(unittest.TestCase):
-    def test_normalized_edit_similarity(self):
-        self.assertEqual(similarity("kecewa", "kecewa"), 1.0)
-        self.assertAlmostEqual(similarity("kuciwa", "kecewa"), 4 / 6)
-        self.assertEqual(similarity("", "abc"), 0.0)
+    def test_bounds(self):
+        self.assertEqual(similarity("warung", "warung"), 1.0)
+        self.assertEqual(similarity("abc", "xyz"), 0.0)
+
+    def test_real_cognates_pass(self):
+        for local, indonesian in [("kampuang", "kampung"), ("pelayanane", "pelayanan"),
+                                  ("restorang", "restoran"), ("sangaik", "sangat"),
+                                  ("suko", "suka")]:
+            self.assertTrue(is_near_cognate(local, indonesian), (local, indonesian))
+
+    def test_short_words_need_a_shared_start(self):
+        # One edit apart, but unrelated: Balinese "kada" (not) and Javanese "kaya" (like).
+        self.assertFalse(is_near_cognate("kada", "rada"))
+        self.assertFalse(is_near_cognate("kaya", "saya"))
+
+    def test_very_short_words_are_never_cognates(self):
+        self.assertFalse(is_near_cognate("lan", "dan"))
+
+    def test_distant_words_fail(self):
+        self.assertFalse(is_near_cognate("aku", "saya"))
 
 
-class GroupTests(unittest.TestCase):
-    def test_shared_near_cognate_and_local_only(self):
-        indonesian = tokenize("Makanannya enak tapi saya kecewa")
-        self.assertEqual(group(["enak"], indonesian), SHARED)
-        self.assertEqual(group(["kuciwa"], indonesian, threshold=0.6), NEAR_COGNATE)
-        self.assertEqual(group(["kuciwa"], indonesian, threshold=0.7), LOCAL_ONLY)
-        self.assertEqual(group(["nguciwani"], indonesian), LOCAL_ONLY)
+class LabelTests(unittest.TestCase):
+    def test_javanese_example(self):
+        got = labels("Iya bener, deknen lagi jaga warung.",
+                     "Iya benar, dia sedang jaga warung.")
+        self.assertEqual(got["Iya"], SHARED)          # case is ignored
+        self.assertEqual(got["warung"], SHARED)
+        self.assertEqual(got["bener"], NEAR_COGNATE)  # benar
+        self.assertEqual(got["deknen"], LOCAL_ONLY)
 
-    def test_multi_word_form_is_local_only_if_any_word_is(self):
-        indonesian = tokenize("tidak senang")
-        self.assertEqual(group(["tidak", "senang"], indonesian), SHARED)
-        self.assertEqual(group(["ora", "senang"], indonesian), LOCAL_ONLY)
+    def test_names_come_from_english_capitals(self):
+        got = labels("Aku seneng ning Bandung", "Saya senang di Bandung",
+                     "I like it in Bandung")
+        self.assertEqual(got["Bandung"], NAME)
+        self.assertNotEqual(got["Aku"], NAME)
 
+    def test_name_must_appear_in_indonesian(self):
+        # Buginese "i" matches English "I" but is not in the Indonesian sentence.
+        got = labels("makkokkoe i", "sekarang", "I am here now")
+        self.assertEqual(got["i"], LOCAL_ONLY)
 
-class LexiconIndexTests(unittest.TestCase):
-    def setUp(self):
-        self.index = LexiconIndex([
-            entry("apik", "bagus", "good"),
-            entry("apik", "baik", "fine"),
-            entry("apik tenan", "luar biasa", "amazing"),
-            entry("aku", "aku", "i"),
-        ])
+    def test_falls_back_to_indonesian_capitals_without_english(self):
+        got = labels("lunga menyang Jakarta", "pergi ke Jakarta")
+        self.assertEqual(got["Jakarta"], NAME)
 
-    def test_prefers_longest_form_and_does_not_overlap(self):
-        matches = self.index.find(tokenize("Panggonane apik tenan, apik"))
-        self.assertEqual([m.form for m in matches], ["apik tenan", "apik"])
-        self.assertEqual((matches[0].start, matches[0].end), (1, 3))
-
-    def test_ambiguous_form_keeps_every_headword(self):
-        match = self.index.find(["apik"])[0]
-        self.assertEqual(match.headwords, ("bagus", "baik"))
-        self.assertEqual(match.english, ("good", "fine"))
-
-    def test_form_identical_to_its_headword_is_never_local_only(self):
-        indonesian = tokenize("saya senang")
-        aku, apik = self.index.find(["aku", "apik"])
-        self.assertEqual(group(aku.tokens, indonesian), LOCAL_ONLY)
-        self.assertFalse(is_local_only(aku, indonesian))
-        self.assertTrue(is_local_only(apik, indonesian))
-
-    def test_real_sentence_matches_whole_tokens_only(self):
-        index = LexiconIndex(load_lexicon("javanese"))
-        row = next(r for r in load_sentences("test", ("javanese",)) if r.id == 411)
-        tokens = tokenize(row.text["javanese"])
-        self.assertIn("nyenengake", tokens)  # Affixed "seneng", not matched.
-        self.assertEqual(
-            [m.form for m in index.find(tokens)], ["nginep", "ing", "tenan"]
-        )
+    def test_numbers(self):
+        got = labels("regane 50rb", "harganya 50rb")
+        self.assertEqual(got["50rb"], NUMBER)
 
 
-class ContainsTests(unittest.TestCase):
-    def test_contiguous_phrase(self):
-        self.assertTrue(contains(["sangat", "luar", "biasa"], ["luar", "biasa"]))
-        self.assertFalse(contains(["luar", "sangat", "biasa"], ["luar", "biasa"]))
-        self.assertFalse(contains(["a"], []))
+class CorpusTests(unittest.TestCase):
+    def test_every_test_word_gets_a_valid_label(self):
+        for row in load_sentences("test"):
+            for language in LOCAL_LANGUAGES:
+                if language not in row.text:
+                    continue
+                words = label_sentence(row.text[language], row.text["indonesian"],
+                                       row.text.get("english"))
+                self.assertTrue(words, (language, row.id))
+                self.assertEqual([w.index for w in words], list(range(len(words))))
+                for w in words:
+                    self.assertIn(w.label, LABELS)
+                    self.assertEqual(row.text[language][w.start:w.end], w.text)
 
 
 if __name__ == "__main__":

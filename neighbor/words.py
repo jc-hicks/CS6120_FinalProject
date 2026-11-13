@@ -1,174 +1,180 @@
-"""Find lexicon words in corpus sentences and label them against Indonesian.
+"""Label the words of a local-language sentence by their overlap with Indonesian.
 
-    from neighbor.data import load_lexicon, load_sentences
-    from neighbor.words import LexiconIndex, group, tokenize
+This is the word grouping for RQ2. Each word of a local sentence gets one label,
+decided against its Indonesian parallel sentence:
 
-    index = LexiconIndex(load_lexicon("javanese"))
-    row = load_sentences("test", ("javanese", "indonesian"))[0]
-    for match in index.find(tokenize(row.text["javanese"])):
-        match.form, match.headwords, group(match.tokens, tokenize(row.text["indonesian"]))
+    shared        spelled exactly like a word in the Indonesian sentence
+    near_cognate  close in spelling to a word there (see ``is_near_cognate``)
+    local_only    neither of the above
+    name          a proper name, left out of the masking groups
+    number        contains a digit, left out of the masking groups
 
-A word is "shared" if it appears in the Indonesian parallel sentence, a
-"near-cognate" if it is close in spelling to a word there, and "local-only"
-otherwise (the proposal's definition). This is a minimal version for RQ3's
-exploratory counts; RQ2's labeler, which also removes names and numbers, should
-replace it once it exists.
+    from neighbor.data import load_sentences
+    from neighbor.words import label_sentence
 
-Matching is exact on whole tokens, so an affixed form such as Javanese
-"nyenengake" does not match the lexicon form "seneng". That undercounts, but it
-is the right unit for RQ3, which substitutes whole tokens.
+    row = load_sentences("test")[0]
+    words = label_sentence(row.text["javanese"], row.text["indonesian"],
+                           row.text.get("english"))
+    [(w.text, w.label) for w in words]
+
+Each ``Word`` keeps its character offsets so the masking experiment can replace
+it in the original sentence. Only the standard library is used.
 """
 
 from __future__ import annotations
 
 import re
-import unicodedata
 from dataclasses import dataclass
-from typing import Iterable, Sequence
-
-from neighbor.data import LexiconEntry
-
-# Words may contain inner hyphens (reduplication, "baik-baik") and apostrophes
-# (Buginese "de'", Acehnese "meu'ah"), and may end in an apostrophe (Buginese
-# "ladde'", Madurese "engko'"), which marks a glottal stop.
-_WORD = re.compile(r"[a-z0-9]+(?:['\-][a-z0-9]+)*'?")
 
 SHARED = "shared"
-NEAR_COGNATE = "near-cognate"
-LOCAL_ONLY = "local-only"
-DEFAULT_THRESHOLD = 0.7
+NEAR_COGNATE = "near_cognate"
+LOCAL_ONLY = "local_only"
+NAME = "name"
+NUMBER = "number"
+
+# The three groups RQ2 masks, in order of overlap with Indonesian.
+GROUPS = (SHARED, NEAR_COGNATE, LOCAL_ONLY)
+LABELS = GROUPS + (NAME, NUMBER)
+
+# Near-cognate thresholds, chosen on the test split by reading the closest
+# matches at each similarity level and checking them against the lexicon (see
+# cognate_agreement in eda/analysis.py). Below 0.67, most matches are unrelated
+# words.
+MIN_SIMILARITY = 0.67
+MIN_LENGTH = 3
+# Short words reach 0.67 or more with a single edit, often an unrelated word
+# that differs in its first letter (Balinese "kada" and "rada", Javanese "kaya"
+# and "saya"). For them the first two letters must match.
+SHORT_LENGTH = 4
+SHORT_PREFIX = 2
+
+# A word is letters and digits, joined by inner hyphens ("anre-anre") and with
+# apostrophes, which mark a glottal stop in several languages ("pera'").
+_TOKEN = re.compile(r"[A-Za-z0-9']+(?:-[A-Za-z0-9']+)*")
+_SENTENCE_END = re.compile(r"[.!?]\s*$")
 
 
-def tokenize(text: str) -> list[str]:
-    """Lowercase, fold diacritics and split into words, dropping punctuation."""
-    decomposed = unicodedata.normalize("NFKD", text.lower())
-    folded = "".join(char for char in decomposed if not unicodedata.combining(char))
-    return _WORD.findall(folded.replace("’", "'"))
+@dataclass(frozen=True)
+class Word:
+    """One word of a local sentence and its label.
+
+    ``start`` and ``end`` are character offsets into the sentence, and
+    ``index`` is the word's position among the sentence's words. ``match`` is
+    the closest Indonesian word and ``similarity`` its similarity, from 0 to 1.
+    """
+
+    text: str
+    start: int
+    end: int
+    index: int
+    label: str
+    match: str | None
+    similarity: float
+
+
+def tokenize(sentence: str) -> list[tuple[str, int, int]]:
+    """Return (word, start, end) for each word, skipping lone apostrophes."""
+    return [
+        (m.group(), m.start(), m.end())
+        for m in _TOKEN.finditer(sentence)
+        if _key(m.group())
+    ]
 
 
 def similarity(a: str, b: str) -> float:
-    """1 minus the Levenshtein distance divided by the longer length."""
-    if a == b:
+    """One minus the edit distance, divided by the length of the longer word."""
+    if not a and not b:
         return 1.0
-    if not a or not b:
-        return 0.0
+    return 1 - _edit_distance(a, b) / max(len(a), len(b))
+
+
+def is_near_cognate(word: str, indonesian: str) -> bool:
+    """Whether two different lowercase words are close enough to count as cognates."""
+    shorter = min(len(word), len(indonesian))
+    if shorter < MIN_LENGTH or similarity(word, indonesian) < MIN_SIMILARITY:
+        return False
+    if shorter <= SHORT_LENGTH and word[:SHORT_PREFIX] != indonesian[:SHORT_PREFIX]:
+        return False
+    return True
+
+
+def label_sentence(
+    local: str, indonesian: str, english: str | None = None
+) -> list[Word]:
+    """Label every word of ``local`` against its Indonesian parallel.
+
+    ``english`` is the English reference. It is used only to find names, and
+    can be None when that cell is missing.
+    """
+    indonesian_words = {_key(w) for w, _, _ in tokenize(indonesian)}
+    names = _names(indonesian, english)
+
+    words = []
+    for index, (text, start, end) in enumerate(tokenize(local)):
+        key = _key(text)
+        match, score = _closest(key, indonesian_words)
+        if any(char.isdigit() for char in key):
+            label = NUMBER
+        elif key in names:
+            label = NAME
+        elif key in indonesian_words:
+            label = SHARED
+        elif match is not None and is_near_cognate(key, match):
+            label = NEAR_COGNATE
+        else:
+            label = LOCAL_ONLY
+        words.append(Word(text, start, end, index, label, match, score))
+    return words
+
+
+def _key(word: str) -> str:
+    """The form used for comparison: lowercase, without outer apostrophes."""
+    return word.lower().strip("'")
+
+
+def _closest(word: str, candidates: set[str]) -> tuple[str | None, float]:
+    if word in candidates:
+        return word, 1.0
+    best, best_score = None, 0.0
+    for candidate in sorted(candidates):  # Sorted so ties break the same way.
+        score = similarity(word, candidate)
+        if score > best_score:
+            best, best_score = candidate, score
+    return best, best_score
+
+
+def _names(indonesian: str, english: str | None) -> set[str]:
+    """Words that look like proper names in this row.
+
+    A name is capitalized in the middle of a sentence and also appears in the
+    Indonesian sentence. The capital is taken from the English reference when
+    there is one, since English capitalizes names reliably, and otherwise from
+    the Indonesian sentence. Requiring the word in Indonesian keeps ordinary
+    local words that happen to match a capitalized English word, like Buginese
+    "i", from being taken as names.
+    """
+    indonesian_words = {_key(w) for w, _, _ in tokenize(indonesian)}
+    capitalized = _mid_sentence_capitals(english or indonesian)
+    return capitalized & indonesian_words
+
+
+def _mid_sentence_capitals(sentence: str) -> set[str]:
+    found = set()
+    for word, start, _ in tokenize(sentence):
+        if start == 0 or _SENTENCE_END.search(sentence[:start]):
+            continue
+        if word[0].isupper():
+            found.add(_key(word))
+    return found
+
+
+def _edit_distance(a: str, b: str) -> int:
     previous = list(range(len(b) + 1))
     for i, char_a in enumerate(a, 1):
         current = [i]
         for j, char_b in enumerate(b, 1):
             current.append(
-                min(
-                    previous[j] + 1,
-                    current[j - 1] + 1,
-                    previous[j - 1] + (char_a != char_b),
-                )
+                min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (char_a != char_b))
             )
         previous = current
-    return 1 - previous[-1] / max(len(a), len(b))
-
-
-def group(
-    form: Sequence[str],
-    indonesian: Iterable[str],
-    threshold: float = DEFAULT_THRESHOLD,
-) -> str:
-    """Label a word, or a multi-word form, against its Indonesian parallel.
-
-    A multi-word form is shared only if all its words are, and local-only if
-    any of its words has no shared or near-cognate counterpart.
-    """
-    pool = set(indonesian)
-    if all(word in pool for word in form):
-        return SHARED
-    if all(
-        word in pool or any(similarity(word, other) >= threshold for other in pool)
-        for word in form
-    ):
-        return NEAR_COGNATE
-    return LOCAL_ONLY
-
-
-def is_local_only(
-    match: "Match",
-    indonesian: Iterable[str],
-    threshold: float = DEFAULT_THRESHOLD,
-) -> bool:
-    """Whether a lexicon match is local-only, for RQ3.
-
-    Stricter than ``group``: the form must also differ from its own Indonesian
-    headwords. Otherwise Javanese "aku" counts as local-only whenever the
-    Indonesian parallel happens to say "saya", although "aku" is Indonesian.
-    """
-    if group(match.tokens, indonesian, threshold) != LOCAL_ONLY:
-        return False
-    return all(
-        group(match.tokens, headword.split(), threshold) == LOCAL_ONLY
-        for headword in match.headwords
-    )
-
-
-@dataclass(frozen=True)
-class Match:
-    """A lexicon form found at ``tokens[start:end]`` of a sentence."""
-
-    start: int
-    end: int
-    tokens: tuple[str, ...]
-    entries: tuple[LexiconEntry, ...]
-
-    @property
-    def form(self) -> str:
-        return " ".join(self.tokens)
-
-    @property
-    def headwords(self) -> tuple[str, ...]:
-        """Indonesian equivalents. Several when the form is ambiguous."""
-        return tuple(dict.fromkeys(entry.indonesian for entry in self.entries))
-
-    @property
-    def english(self) -> tuple[str, ...]:
-        """English equivalents, reached through the Indonesian headwords."""
-        return tuple(
-            dict.fromkeys(word for entry in self.entries for word in entry.english)
-        )
-
-
-class LexiconIndex:
-    """Finds the forms of one language's lexicon in tokenized sentences."""
-
-    def __init__(self, entries: Iterable[LexiconEntry]):
-        self._entries: dict[tuple[str, ...], list[LexiconEntry]] = {}
-        for entry in entries:
-            key = tuple(tokenize(entry.local))
-            if key:
-                self._entries.setdefault(key, []).append(entry)
-        self._longest = max((len(key) for key in self._entries), default=0)
-
-    def __len__(self) -> int:
-        return len(self._entries)
-
-    def find(self, tokens: Sequence[str]) -> list[Match]:
-        """Non-overlapping matches, left to right, preferring longer forms."""
-        matches = []
-        i = 0
-        while i < len(tokens):
-            for size in range(min(self._longest, len(tokens) - i), 0, -1):
-                key = tuple(tokens[i : i + size])
-                if key in self._entries:
-                    matches.append(
-                        Match(i, i + size, key, tuple(self._entries[key]))
-                    )
-                    i += size
-                    break
-            else:
-                i += 1
-        return matches
-
-
-def contains(tokens: Sequence[str], phrase: Sequence[str]) -> bool:
-    """Whether ``phrase`` occurs as a contiguous run of ``tokens``."""
-    size = len(phrase)
-    return size > 0 and any(
-        tuple(tokens[i : i + size]) == tuple(phrase)
-        for i in range(len(tokens) - size + 1)
-    )
+    return previous[-1]

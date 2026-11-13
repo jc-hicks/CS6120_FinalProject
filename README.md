@@ -63,8 +63,10 @@ coverage, substitutes, label dependence) and ends with a summary of findings.
 Its tables and figures are in [results/eda/](results/eda/). Besides pandas,
 scikit-learn and matplotlib it needs `pip install vaderSentiment`.
 
-`neighbor.words` finds lexicon words in sentences and labels them shared,
-near-cognate or local-only against the Indonesian parallel.
+`neighbor.lexicon` finds lexicon words in sentences and labels them shared,
+near-cognate or local-only against the Indonesian parallel, for RQ3.
+`neighbor.words` is RQ2's labeler: it labels every word of a sentence, including
+names and numbers.
 
 ## Tests
 

@@ -1,4 +1,4 @@
-\begin{thebibliography}{16}
+\begin{thebibliography}{22}
 \expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
 
 \bibitem[{Bafna et~al.(2025)Bafna, Li, Murray, Mortensen, Yarowsky, Sirin, and
@@ -12,6 +12,14 @@ Niyati Bafna, Tianjian Li, Kenton Murray, David~R. Mortensen, David Yarowsky,
   Chapter of the Association for Computational Linguistics}, pages 1541--1568,
   Mumbai, India. Asian Federation of Natural Language Processing and
   Association for Computational Linguistics.
+
+\bibitem[{Conneau et~al.(2020)Conneau, Wu, Li, Zettlemoyer, and
+  Stoyanov}]{conneau-etal-2020-emerging}
+Alexis Conneau, Shijie Wu, Haoran Li, Luke Zettlemoyer, and Veselin Stoyanov.
+  2020.
+\newblock Emerging cross-lingual structure in pretrained language models.
+\newblock In \emph{Proceedings of the 58th Annual Meeting of the Association
+  for Computational Linguistics}. Association for Computational Linguistics.
 
 \bibitem[{Das(2026)}]{das-2026-quantifying}
 Roumak Das. 2026.
@@ -35,6 +43,18 @@ C.~J. Hutto and Eric Gilbert. 2014.
   social media text.
 \newblock In \emph{Proceedings of the International AAAI Conference on Web and
   Social Media}, volume~8, pages 216--225.
+
+\bibitem[{K et~al.(2020)K, Wang, Mayhew, and Roth}]{k-etal-2020-cross}
+Karthikeyan K, Zihan Wang, Stephen Mayhew, and Dan Roth. 2020.
+\newblock Cross-lingual ability of multilingual {BERT}: An empirical study.
+\newblock In \emph{International Conference on Learning Representations}.
+
+\bibitem[{Kallini et~al.(2025)Kallini, Jurafsky, Potts, and
+  Bartelds}]{kallini2025false}
+Julie Kallini, Dan Jurafsky, Christopher Potts, and Martijn Bartelds. 2025.
+\newblock False friends are not foes: Investigating vocabulary overlap in
+  multilingual language models.
+\newblock \emph{arXiv preprint arXiv:2509.18750}.
 
 \bibitem[{Kojima et~al.(2024)Kojima, Okimura, Iwasawa, Yanaka, and
   Matsuo}]{kojima-etal-2024-multilingual}
@@ -80,6 +100,29 @@ Hongyuan Lu, Haoran Yang, Haoyang Huang, Dongdong Zhang, Wai Lam, and Furu Wei.
 Saif~M. Mohammad, Mohammad Salameh, and Svetlana Kiritchenko. 2016.
 \newblock How translation alters sentiment.
 \newblock \emph{Journal of Artificial Intelligence Research}, 55:95--130.
+
+\bibitem[{Patil et~al.(2022)Patil, Talukdar, and
+  Sarawagi}]{patil-etal-2022-overlap}
+Vaidehi Patil, Partha Talukdar, and Sunita Sarawagi. 2022.
+\newblock Overlap-based vocabulary generation improves cross-lingual transfer
+  among related languages.
+\newblock In \emph{Proceedings of the 60th Annual Meeting of the Association
+  for Computational Linguistics (Volume 1: Long Papers)}, Dublin, Ireland.
+  Association for Computational Linguistics.
+
+\bibitem[{Pires et~al.(2019)Pires, Schlinger, and
+  Garrette}]{pires-etal-2019-multilingual}
+Telmo Pires, Eva Schlinger, and Dan Garrette. 2019.
+\newblock How multilingual is multilingual {BERT}?
+\newblock In \emph{Proceedings of the 57th Annual Meeting of the Association
+  for Computational Linguistics}, Florence, Italy. Association for
+  Computational Linguistics.
+
+\bibitem[{Popovi{\'c}(2017)}]{popovic-2017-chrf}
+Maja Popovi{\'c}. 2017.
+\newblock chr{F}++: words helping character n-grams.
+\newblock In \emph{Proceedings of the Second Conference on Machine
+  Translation}, Copenhagen, Denmark. Association for Computational Linguistics.
 
 \bibitem[{Ramasethu et~al.(2026)Ramasethu, Garg, Allu, Fartale, and
   Chan}]{ramasethu-etal-2026-linguistically}

@@ -2,3 +2,6 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 .DS_Store
+
+# Per-word RQ2 labels (6 MB), rebuilt in seconds by python3 -m eda.eda
+eda/tables/rq2_word_labels.csv
