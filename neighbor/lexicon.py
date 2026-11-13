@@ -9,10 +9,11 @@
         match.form, match.headwords, group(match.tokens, tokenize(row.text["indonesian"]))
 
 A word is "shared" if it appears in the Indonesian parallel sentence, a
-"near-cognate" if it is close in spelling to a word there, and "local-only"
-otherwise (the proposal's definition). This is a minimal version for RQ3's
-exploratory counts (eda_rq3.ipynb). RQ2's sentence labeler, which also removes
-names and numbers and uses a stricter near-cognate rule, is in neighbor.words.
+"near-cognate" if its closest word there passes RQ2's near-cognate rule
+(``neighbor.words.is_near_cognate``), and "local-only" otherwise. RQ3 reuses
+that rule so both questions split words the same way. This module only adds
+lexicon matching, which RQ3 needs to find substitutable words; RQ2's sentence
+labeler, which also removes names and numbers, is in neighbor.words.
 
 Matching is exact on whole tokens, so an affixed form such as Javanese
 "nyenengake" does not match the lexicon form "seneng". That undercounts, but it
@@ -27,6 +28,7 @@ from dataclasses import dataclass
 from typing import Iterable, Sequence
 
 from neighbor.data import LexiconEntry
+from neighbor.words import is_near_cognate, similarity
 
 # Words may contain inner hyphens (reduplication, "baik-baik") and apostrophes
 # (Buginese "de'", Acehnese "meu'ah"), and may end in an apostrophe (Buginese
@@ -36,7 +38,6 @@ _WORD = re.compile(r"[a-z0-9]+(?:['\-][a-z0-9]+)*'?")
 SHARED = "shared"
 NEAR_COGNATE = "near-cognate"
 LOCAL_ONLY = "local-only"
-DEFAULT_THRESHOLD = 0.7
 
 
 def tokenize(text: str) -> list[str]:
@@ -46,63 +47,51 @@ def tokenize(text: str) -> list[str]:
     return _WORD.findall(folded.replace("’", "'"))
 
 
-def similarity(a: str, b: str) -> float:
-    """1 minus the Levenshtein distance divided by the longer length."""
-    if a == b:
-        return 1.0
-    if not a or not b:
-        return 0.0
-    previous = list(range(len(b) + 1))
-    for i, char_a in enumerate(a, 1):
-        current = [i]
-        for j, char_b in enumerate(b, 1):
-            current.append(
-                min(
-                    previous[j] + 1,
-                    current[j - 1] + 1,
-                    previous[j - 1] + (char_a != char_b),
-                )
-            )
-        previous = current
-    return 1 - previous[-1] / max(len(a), len(b))
-
-
-def group(
-    form: Sequence[str],
-    indonesian: Iterable[str],
-    threshold: float = DEFAULT_THRESHOLD,
-) -> str:
+def group(form: Sequence[str], indonesian: Iterable[str]) -> str:
     """Label a word, or a multi-word form, against its Indonesian parallel.
 
     A multi-word form is shared only if all its words are, and local-only if
-    any of its words has no shared or near-cognate counterpart.
+    any of its words has no shared or near-cognate counterpart. Words are
+    compared without outer apostrophes, as in RQ2's labeler.
     """
-    pool = set(indonesian)
-    if all(word in pool for word in form):
+    pool = {_key(word) for word in indonesian}
+    keys = [_key(word) for word in form]
+    if all(key in pool for key in keys):
         return SHARED
-    if all(
-        word in pool or any(similarity(word, other) >= threshold for other in pool)
-        for word in form
-    ):
+    if all(key in pool or _has_near_cognate(key, pool) for key in keys):
         return NEAR_COGNATE
     return LOCAL_ONLY
 
 
-def is_local_only(
-    match: "Match",
-    indonesian: Iterable[str],
-    threshold: float = DEFAULT_THRESHOLD,
-) -> bool:
+def _key(word: str) -> str:
+    return word.strip("'")
+
+
+def _has_near_cognate(word: str, pool: set[str]) -> bool:
+    """RQ2's rule: the closest Indonesian word must pass ``is_near_cognate``.
+
+    The closest word is chosen as in ``neighbor.words.label_sentence``: highest
+    similarity, ties broken by the alphabetically first candidate.
+    """
+    best, best_score = None, 0.0
+    for candidate in sorted(pool):
+        score = similarity(word, candidate)
+        if score > best_score:
+            best, best_score = candidate, score
+    return best is not None and is_near_cognate(word, best)
+
+
+def is_local_only(match: "Match", indonesian: Iterable[str]) -> bool:
     """Whether a lexicon match is local-only, for RQ3.
 
     Stricter than ``group``: the form must also differ from its own Indonesian
     headwords. Otherwise Javanese "aku" counts as local-only whenever the
     Indonesian parallel happens to say "saya", although "aku" is Indonesian.
     """
-    if group(match.tokens, indonesian, threshold) != LOCAL_ONLY:
+    if group(match.tokens, indonesian) != LOCAL_ONLY:
         return False
     return all(
-        group(match.tokens, headword.split(), threshold) == LOCAL_ONLY
+        group(match.tokens, headword.split()) == LOCAL_ONLY
         for headword in match.headwords
     )
 

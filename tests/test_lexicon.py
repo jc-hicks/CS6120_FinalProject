@@ -46,9 +46,23 @@ class GroupTests(unittest.TestCase):
     def test_shared_near_cognate_and_local_only(self):
         indonesian = tokenize("Makanannya enak tapi saya kecewa")
         self.assertEqual(group(["enak"], indonesian), SHARED)
-        self.assertEqual(group(["kuciwa"], indonesian, threshold=0.6), NEAR_COGNATE)
-        self.assertEqual(group(["kuciwa"], indonesian, threshold=0.7), LOCAL_ONLY)
+        # RQ2's rule: similarity of at least 0.67 to the closest Indonesian word.
+        self.assertEqual(group(["kacewa"], indonesian), NEAR_COGNATE)  # 5/6
+        self.assertEqual(group(["kuciwa"], indonesian), LOCAL_ONLY)  # 4/6
         self.assertEqual(group(["nguciwani"], indonesian), LOCAL_ONLY)
+
+    def test_short_words_must_share_first_two_letters(self):
+        # Balinese "kada" is 0.75 similar to "rada" but unrelated.
+        self.assertEqual(group(["kada"], tokenize("rada mahal")), LOCAL_ONLY)
+        self.assertEqual(group(["tulong"], tokenize("tolong")), NEAR_COGNATE)
+
+    def test_agrees_with_rq2_labeler(self):
+        from neighbor.words import label_sentence
+
+        local, indonesian = "kada tulong kuciwa enak", "rada tolong kecewa enak"
+        rq2 = [w.label.replace("_", "-") for w in label_sentence(local, indonesian)]
+        rq3 = [group([word], tokenize(indonesian)) for word in tokenize(local)]
+        self.assertEqual(rq3, rq2)
 
     def test_multi_word_form_is_local_only_if_any_word_is(self):
         indonesian = tokenize("tidak senang")
