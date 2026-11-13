@@ -5,3 +5,13 @@ __pycache__/
 
 # Per-word RQ2 labels (6 MB), rebuilt in seconds by python3 -m eda.eda
 eda/tables/rq2_word_labels.csv
+
+# LaTeX build artifacts (regenerated on every compile)
+acl2023/*.aux
+acl2023/*.bbl
+acl2023/*.blg
+acl2023/*.fdb_latexmk
+acl2023/*.fls
+acl2023/*.log
+acl2023/*.out
+acl2023/*.synctex.gz
