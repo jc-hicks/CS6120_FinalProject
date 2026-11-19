@@ -5,35 +5,17 @@
 \documentclass[11pt]{article}
 
 % Add the "review" option ([review]) to produce the anonymized, line-numbered version.
-% The style file in this folder is named acl2023.sty (lowercase), so it is loaded as such;
-% this also works on case-sensitive systems such as Overleaf.
 \usepackage{acl2023}
 
 % Standard package includes
 \usepackage{times}
 \usepackage{latexsym}
-
-% For proper rendering and hyphenation of words containing Latin characters (including in bib files)
 \usepackage[T1]{fontenc}
-\usepackage{graphicx}
-
-% This assumes your files are encoded as UTF8
 \usepackage[utf8]{inputenc}
-
-% Improves layout and typically saves some space.
 \usepackage{microtype}
-
-% Improves the aesthetics of text in the typewriter font.
 \usepackage{inconsolata}
-
-% Clean table rules (\toprule, \midrule, \bottomrule)
+\usepackage{graphicx}
 \usepackage{booktabs}
-
-% If the title and author information does not fit in the area allocated, uncomment the following
-%
-%\setlength\titlebox{<dim>}
-%
-% and set <dim> to something 5cm or larger.
 
 \title{Lost in the Neighbor: Indonesian as a Hidden Pivot in LLM Translation}
 
@@ -41,73 +23,48 @@
 
 \begin{document}
 \maketitle
+
 \begin{abstract}
-Indonesia's local languages have millions of speakers but little NLP data, and they overlap heavily with Indonesian, which large language models see far more often in training. A model may therefore translate them well not because it understands them, but because it recognizes their Indonesian fragments. Using the NusaX corpus, we ask whether LLMs process these languages through Indonesian: whether Indonesian surfaces in the model's intermediate layers, whether translation quality depends more on words shared with Indonesian, and whether sentiment errors trace back to local-only words. This preliminary report reviews related work, analyzes closeness to Indonesian, and outlines our first baselines.
+Indonesia's local languages have millions of speakers but little NLP data, and they overlap heavily with Indonesian, which large language models see far more often in training. A model may therefore translate them well not because it understands them, but because it recognizes their Indonesian fragments. Using the NusaX corpus, we ask whether LLMs process these languages through Indonesian: whether Indonesian surfaces in the model's intermediate layers, whether translation quality depends more on words shared with Indonesian, and whether sentiment errors trace back to local-only words. This preliminary report positions our questions in related work, analyzes how close each language is to Indonesian, and reports preliminary results.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
 
-The ten local languages in NusaX, including Javanese and Sundanese, have millions of speakers, yet they remain among the least-resourced languages in NLP. They also overlap heavily with Indonesian, which LLMs see far more often during training. This overlap raises a question about what translation scores actually measure: a model may translate a local language well because it recognizes the Indonesian words inside it, not because it understands the language itself.
+The ten local languages in NusaX, including Javanese and Sundanese, have millions of speakers, yet they remain among the least-resourced languages in NLP. They also overlap heavily with Indonesian, which LLMs see far more often during training. This raises a question about what translation scores measure: a model may translate a local language well because it recognizes the Indonesian words inside it, not because it understands the language itself.
 
-Prior work shows that multilingual LLMs often process non-English input through an English-leaning internal representation \citep{wendler-etal-2024-llamas}. We ask whether a closely related, better-resourced neighbor can play the same role. If models read Balinese largely through Indonesian, their scores on languages close to Indonesian may overstate their competence, and their failures should concentrate on words that have no Indonesian counterpart.
+Multilingual LLMs often process non-English input through an English-leaning internal representation \citep{wendler-etal-2024-llamas}. We ask whether a closely related, better-resourced neighbor can play the same role. If models read Balinese largely through Indonesian, their scores on languages close to Indonesian may overstate their competence, and their failures should concentrate on words with no Indonesian counterpart.
 
-We study this with three questions. First, when an LLM translates a local-language word into English, does Indonesian surface in its intermediate layers before English, and more so for languages closer to Indonesian (RQ1)? Second, does translation quality depend more on source words shared with Indonesian than on near-cognates or local-only words (RQ2)? Third, do sentiment errors concentrate on local-only sentiment words, and does substituting the Indonesian equivalent fix them more than the English one (RQ3)? Our goal is diagnostic rather than improving translation: RQ1 observes the model's layers, while RQ2 and RQ3 test its reliance on Indonesian by changing the input.
-
-This report reviews related work in the order of our questions (Section~\ref{sec:related}), analyzes how close each language is to Indonesian (Section~\ref{sec:data}), describes our methods (Section~\ref{sec:method}), and reports first baselines and next steps (Sections~\ref{sec:results} and~\ref{sec:next}).
+We study three questions. When an LLM translates a local-language word into English, does Indonesian surface in its intermediate layers before English, and more so for languages closer to Indonesian (RQ1)? Does translation quality depend more on source words shared with Indonesian than on near-cognates or local-only words (RQ2)? Do sentiment errors concentrate on local-only sentiment words, and does substituting the Indonesian equivalent fix them more than the English one (RQ3)? Our goal is diagnostic: RQ1 observes the model's layers, while RQ2 and RQ3 test its reliance on Indonesian by changing the input. Section~\ref{sec:related} positions these questions in prior work, Section~\ref{sec:data} analyzes the data, Section~\ref{sec:method} describes our methods, and Sections~\ref{sec:results} and~\ref{sec:next} report preliminary results and next steps.
 
 \section{Related Work}
 \label{sec:related}
-We review work in the order of our questions: internal multilingual processing (RQ1), related languages as pivots and interference, vocabulary overlap (RQ2), and sentiment and word substitution (RQ3).
 
-\paragraph{Reading intermediate layers.}
-\citet{geva-etal-2022-transformer} show that each feed-forward layer of a transformer updates its prediction by promoting concepts in the vocabulary space, so the output is built up gradually across layers. This makes intermediate representations interpretable as evolving word predictions, which is what justifies decoding them with the logit lens. RQ1 relies on this: when we read the probability of an Indonesian or English word at a middle layer, we treat it as evidence of what the model is representing at that point.
+\paragraph{Data.}
+We build on NusaX \citep{winata-etal-2023-nusax}, in which native speakers translated the same 1,000 Indonesian sentences into ten local languages, released with English translations, sentiment labels and lexicons keyed on Indonesian. Its authors use it to train and benchmark models; we use its parallel design to probe off-the-shelf LLMs, since content is held fixed across languages and only closeness to Indonesian varies. Because the lexicons link local words to English only through Indonesian, the English substitutes in RQ3 are themselves reached through Indonesian.
 
-\paragraph{Latent pivot languages.}
-\citet{wendler-etal-2024-llamas} asked whether Llama-2, which was trained mostly on English, pivots through English in its internal layers when performing translation. Using the logit lens, they find three phases: early layers are far from any output token, middle layers decode the right meaning but prefer its English form, which the authors interpret as a concept space that leans toward English, and final layers shift to the target language. This paper supplies our method for RQ1, which adapts their code and their filter that drops words whose translations share a first token, and extends their English-versus-input contrast with a third candidate, the neighbor language. For RQ3, their account supplies the null hypothesis: if local words map straight to the English concept space, English substitutes should repair errors as well as Indonesian ones.
+\paragraph{Internal pivots (RQ1).}
+RQ1 reads intermediate layers with the logit lens, which rests on evidence that feed-forward layers build predictions by promoting concepts in the vocabulary space \citep{geva-etal-2022-transformer}. With this method, \citet{wendler-etal-2024-llamas} find that Llama-2's middle layers decode the right meaning but prefer its English form before shifting to the target language; we adopt their code and their first-token filter, and add a third candidate, the neighbor language. Accounts of multilingual processing likewise place English or the model's dominant language at the center: inputs are mapped to an English-centric stage \citep{zhao2024multilingualism} or a semantic hub organized around the dominant language \citep{wu2025semantic}. None considers a related, better-resourced neighbor as the pivot, which is the gap RQ1 addresses. Two further results shape our design. Language identity remains recoverable in shared representations \citep{libovicky-etal-2020-language}, so rather than assuming a single pivot we track Indonesian, English and an unrelated control separately. Language-specific neurons concentrate in the first and last layers \citep{tang-etal-2024-language}, including in decoder models like ours \citep{kojima-etal-2024-multilingual}, so we expect a pivot, if present, in the middle layers. Finally, where \citet{bafna-etal-2025-translation} use the logit lens to locate failures on the target side of translation, we study how the model reads the source.
 
-\citet{bafna-etal-2025-translation} use the logit lens to explain generation failures. On word translation across 108 language pairs, models solve the task in a largely target-language-agnostic way first and then translate the answer to the target language. Much of the error occurs at this last step, which the authors call the translation barrier, especially for low-resource targets. Like us, they locate errors inside the model rather than only scoring the outputs. Our target is always English, where the final step is easiest, so their framework predicts that the sentiment errors in RQ3 arise when the model reads a local-only word, the possibility our substitution test isolates.
+\paragraph{Neighbor languages as bridges and interference.}
+Prompting LLMs with a related, better-resourced pivot language can help low-resource translation, although gains are modest and inconsistent for close varieties \citep{ramasethu-etal-2026-linguistically}; we ask whether models already route through the neighbor internally, without being told. On the output side, models that understand Kamtapuri well still replace its distinct words with Bengali forms when generating \citep{das-2026-quantifying}. We look for the same interference on the input side, and this result also affects RQ3: untranslated words in an English output can mislead an English classifier, so we count them separately from sentiment flips.
 
-\paragraph{Shared concept spaces.}
-\citet{zhao2024multilingualism} propose that LLMs handle non-English input in three stages: they convert it into an English-centric representation, solve the task there, and convert back to the output language. Deactivating the language-specific neurons they identify degrades performance in that language while leaving English largely intact. Their framework places English in the middle stage; RQ1 asks whether, for languages with a close neighbor, Indonesian also appears there.
-\citet{wu2025semantic} find a shared semantic hub in the intermediate layers, where inputs with the same meaning converge across languages and modalities, organized around the model's dominant language. If the hub leans toward the dominant language, a natural question is whether a local language's representations lean toward Indonesian, its dominant neighbor, which is what our Indonesian probability curves measure.
-\citet{libovicky-etal-2020-language} show that multilingual representations are not fully language-neutral: language identity remains easy to recover, although centering each language's representations makes them more comparable. This suggests that a single-pivot account may be too simple, which is why we track Indonesian, English and an unrelated control language separately rather than assuming one pivot. All of this work treats English or the dominant language as the only candidate pivot; none asks whether a closely related, better-resourced neighbor plays that role for low-resource languages.
+\paragraph{Vocabulary overlap (RQ2).}
+Pretraining ablations suggest that cross-lingual transfer does not require shared vocabulary \citep{pires-etal-2019-multilingual,k-etal-2020-cross,conneau-etal-2020-emerging}, which argues against our hypothesis. These studies, however, ask what a model needs in order to learn cross-lingual structure, whereas RQ2 asks what a trained model relies on when translating a given sentence, by masking words at inference time. For related languages, increasing subword overlap does improve transfer \citep{patil-etal-2022-overlap}, and Indonesian and its local languages form such a group. Shared tokens help most when they also share meaning \citep{kallini2025false}, which is why we separate exact shared words from near-cognates, among which our labeling finds both true cognates (Minangkabau \textit{kampuang}, Indonesian \textit{kampung}) and false friends (Buginese \textit{maka} `very', Indonesian \textit{makan} `eat').
 
-\paragraph{Language-specific processing.}
-\citet{tang-etal-2024-language} identify neurons that activate mainly for one language and find them concentrated in the first and last layers; switching them on or off can change the language the model produces. \citet{kojima-etal-2024-multilingual} report the same pattern in decoder models, the family of our main model, and show that intervening on these neurons steers the output language. Together, these results suggest that language-specific processing sits at the edges of the model while shared processing occupies the middle, which is where RQ1 looks for Indonesian and where its probability should peak if the model pivots through it.
-
-\paragraph{Related languages as pivots and as interference.}
-\citet{ramasethu-etal-2026-linguistically} prompt LLMs with a related, better-resourced pivot language and few-shot examples to translate into low-resource languages without fine-tuning. Gains are largest when the target is poorly represented in the model's vocabulary, but are often modest, sensitive to how few-shot examples are constructed, and inconsistent for closely related varieties. We adopt their use of related languages as bridges, but they supply the neighbor from outside and measure output quality; instead, we ask whether the model itself routes translation through the related language. Their weak gains for close varieties fit our hypothesis that explicit Indonesian should help the closest languages least, which RQ3 can test across its five languages.
-
-\citet{das-2026-quantifying} finds that frontier models such as GPT-5.1 and Gemini 2.5 understand Kamtapuri, a low-resource language that shares its script and much of its vocabulary with Bengali, fairly well (up to 88\% translation accuracy), but replace its distinct words and morphology with Bengali forms when generating, which \citeauthor{das-2026-quantifying} attributes to a bias toward the high-resource standard rather than to missing knowledge. This is the neighbor interference we hypothesize, seen on the output side, while we look for it on the input side. It also affects how RQ3 is measured: untranslated Indonesian or local words in an English output can mislead an English classifier, so they should be counted separately from sentiment flips. And since comprehension was relatively strong, RQ3 must show, not assume, that misread local-only words drive the errors.
-
-\paragraph{Vocabulary overlap.}
-Whether shared vocabulary drives cross-lingual transfer is contested. \citet{pires-etal-2019-multilingual} find that multilingual BERT transfers zero-shot even between languages with no lexical overlap, including across scripts, although transfer works best between typologically similar languages. \citet{k-etal-2020-cross} isolate overlap directly by training on ``Fake-English,'' a copy of English that shares no wordpieces with the other language, and find that removing overlap barely affects cross-lingual ability, while depth and structural similarity matter more. \citet{conneau-etal-2020-emerging} likewise ablate shared vocabulary and anchor points during pretraining and find that cross-lingual structure still emerges, pointing to shared parameters rather than shared tokens. Together these results argue against our hypothesis, but they come from encoder models and pretraining ablations: they show what a model needs in order to learn cross-lingual structure, not what a trained model relies on when translating a given sentence. RQ2 asks the second question by masking words in natural input at inference time, in the spirit of their Fake-English ablation.
-For closely related languages, the picture differs. \citet{patil-etal-2022-overlap} build vocabularies that increase subword overlap among related Indian languages and find that this improves transfer to the low-resource ones, while reducing overlap harms it. Indonesian and its local languages are such a related group, and our word share (Section~\ref{sec:data}) measures this relatedness sentence by sentence. Where they aim to improve transfer, we measure how much a model already relies on overlap.
-
-\paragraph{Shared meaning.}
-\citet{kallini2025false} train bilingual language models with controlled vocabulary overlap and find that overlap of any kind helps transfer compared to none, even when shared tokens differ in meaning, but that tokens with the same meaning across languages help most. This motivates separating words shared exactly with Indonesian, which usually keep their meaning, from near-cognates, which may be false friends. Our labeling confirms that both occur: most near-cognates are true cognates, such as Minangkabau \textit{kampuang} and Indonesian \textit{kampung}, but frequent false friends also appear, such as Buginese \textit{maka} (`very') matched to Indonesian \textit{makan} (`eat'). Like the pretraining ablations above, their study trains models from scratch; RQ2 tests whether the same distinction appears in a trained model's translations.
-
-\paragraph{Sentiment across translation.}
-\citet{mohammad-etal-2016-translation} study translate-then-classify sentiment analysis for Arabic social media posts. An English system applied to English translations is competitive with Arabic systems, but both human and machine translation shift sentiment, which they trace to poor translations and to words used differently in the two languages. RQ3 uses the same pipeline, but where they measure the effect of translation as a whole, we trace flips to individual source words and then test a repair. Their finding that even human translation shifts sentiment is why we validate our classifier on the human English references in NusaX before scoring model outputs.
-
-\citet{koto-etal-2024-zero} pretrain on multilingual sentiment lexicons, with no sentence-level labels, and outperform both models fine-tuned on English sentiment data and LLMs like GPT-3.5 on zero-shot sentiment analysis across 34 languages, including low-resource and code-mixed text. This supports a premise we explore with RQ3, that individual words carry much of a sentence's sentiment, so mishandling one of them can flip a label. Where they use lexicons to build a classifier, we use the NusaX lexicon as an intervention, swapping one word at a time. Their code-mixed results also suggest that the mixed-language sentences our substitutions create are not inherently an obstacle.
-
-\paragraph{Supplying word equivalents.}
-\citet{lu-etal-2024-chain} address the trouble LLMs have with rare words in low-resource translation through chain-of-dictionary prompting, which adds to the prompt the translations of selected source words in the target language and in three auxiliary languages. It improves translation on FLORES-200, with consistent gains where plain prompting does worst, and works better than a bilingual dictionary alone. It is the closest prior intervention to our substitution test, but two differences shape our design. They add hints beside an unchanged sentence, whereas we replace the word in place, and their auxiliary languages are fixed high-resource languages not chosen for relatedness to the source, whereas we compare a close neighbor with the target language, which isolates whether relatedness, and not just extra lexical information, helps.
-
-\citet{yong-etal-2024-lexc} build training data for extremely low-resource languages with LexC-Gen: an LLM writes sentiment or topic examples in a high-resource language using words from a bilingual lexicon, and the examples are then translated word by word. Across 17 languages, including 7 from NusaX, classifiers trained on this data are competitive with those trained on expert translations. This shows that word-level lexicon substitution preserves sentiment well enough to train classifiers in our own languages, and supports the validity of our substituted inputs. We use the same kind of resource to translate single words out of a local language, to identify where the model's reading fails.
+\paragraph{Sentiment and word substitution (RQ3).}
+The internal-pivot accounts above give RQ3 its null hypothesis: if local words map straight into an English-leaning concept space \citep{wendler-etal-2024-llamas}, English substitutes should repair errors as well as Indonesian ones, and since translating into English is the easiest final step \citep{bafna-etal-2025-translation}, errors should arise when the model reads a local-only word. RQ3 follows the translate-then-classify pipeline of \citet{mohammad-etal-2016-translation}, who show that even human translation shifts sentiment; we therefore validate our classifier on NusaX's human English references, and trace flips to individual words rather than to translation as a whole. That single words carry much of a sentence's sentiment is supported by lexicon-based zero-shot classification \citep{koto-etal-2024-zero}, and that word-level lexicon substitution preserves sentiment by competitive classifiers trained on lexicon-translated data \citep{yong-etal-2024-lexc}. The closest intervention to ours is chain-of-dictionary prompting \citep{lu-etal-2024-chain}, which adds word translations beside an unchanged sentence in fixed auxiliary languages; we instead replace the word in place and compare a related neighbor with the target language, isolating whether relatedness, and not just extra lexical information, helps.
 
 \section{Data and Exploratory Analysis}
 \label{sec:data}
 
-NusaX \citep{winata-etal-2023-nusax} contains 1,000 sentences translated by native speakers into ten local languages, with parallel Indonesian and English versions, official train, validation and test splits of 500, 100 and 400 sentences, sentiment labels, and bilingual lexicons keyed on Indonesian. Our analysis uses the test split as released, skipping empty cells.
+NusaX has 500/100/400 train/validation/test sentences per language; our analysis uses the test split as released, skipping empty cells.
 
 \paragraph{Closeness to Indonesian.}
-We measure closeness in two ways. Word share is the fraction of words in each local sentence that also appear in its Indonesian parallel, averaged over sentences. Because word share is asymmetric, we also compute the average sentence-level Jaccard overlap between every pair of languages. Table~\ref{tab:eda} shows that Minangkabau and Banjarese are closest to Indonesian and Toba Batak and Buginese the most distant. Every local language overlaps more with Indonesian than with any other local language, which supports treating Indonesian as the shared neighbor. The margins are smallest for Buginese, whose overlap with Indonesian (0.080) barely exceeds its overlap with Sundanese (0.075), and for Javanese, whose closest local language, Balinese (0.176), is nearly as close as Indonesian (0.192).
+We measure closeness as word share, the fraction of words in a local sentence that also appear in its Indonesian parallel, and as sentence-level Jaccard overlap, which is symmetric and lets us compare every pair of languages. Both rank the languages identically (Table~\ref{tab:eda}), from Minangkabau and Banjarese to Toba Batak and Buginese. Every local language overlaps more with Indonesian than with any other local language, supporting Indonesian as the shared neighbor; the margins are smallest for Buginese (0.080 vs.\ 0.075 with Sundanese) and Javanese (0.192 vs.\ 0.176 with Balinese).
 
 \paragraph{Usable words for RQ1.}
-If a local word is spelled like its Indonesian translation, seeing Indonesian in the model's middle layers would only reflect the input. We therefore keep lexicon entries whose local form differs from the Indonesian form and where both are single words; a further filter on first tokens follows in Section~\ref{sec:method}. Table~\ref{tab:eda} reports the number of usable words per language.
+If a local word is spelled like its Indonesian translation, Indonesian in the middle layers would only reflect the input. Keeping lexicon entries whose local and Indonesian forms differ and are single words leaves several hundred words per language (Table~\ref{tab:eda}), fewest for Minangkabau, the closest language; a first-token filter follows in Section~\ref{sec:method}.
 
 \begin{table}[t]
 \centering
@@ -131,48 +88,49 @@ bug & 0.080 & sun & 0.075 & 0.14 & 878 & 55 & 161 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{Closeness to Indonesian on the NusaX test split, sorted by Jaccard overlap with Indonesian. Jac.\ ind: average sentence-level Jaccard word overlap with Indonesian. Nearest: the local language with the highest overlap, and Jac.\ its overlap. Share: average fraction of local words that also appear in the Indonesian sentence. Usable: lexicon words available for RQ1. LO: \% of test sentences with a local-only sentiment word (RQ3). Clean: sentences, over all splits, with such a word whose Indonesian and English substitutes both appear in the parallel sentences. Every local language overlaps more with Indonesian than with any other local language.}
+\caption{Closeness to Indonesian (NusaX test split), sorted by Jaccard overlap with Indonesian. Jac.\ ind: sentence-level Jaccard overlap with Indonesian; Nearest: local language with the highest overlap (Jac.). Share: fraction of local words that also appear in the Indonesian sentence. Usable: lexicon words for RQ1. LO: \% of test sentences with a local-only sentiment word. Clean: sentences, over all splits, with such a word whose Indonesian and English substitutes both appear in the parallel sentences.}
 \label{tab:eda}
 \end{table}
 
 \paragraph{Word groups for RQ2.}
-We label each word of a local test sentence against its Indonesian parallel as \emph{shared}, \emph{near-cognate} or \emph{local-only}, excluding names and numbers (4--5\% of words); Appendix~\ref{app:rq2} gives the rules and their validation. The groups follow closeness to Indonesian (Figure~\ref{fig:rq2groups}): shared words fall from 38\% of words in Minangkabau to 7\% in Buginese, while local-only words rise from 36\% to 82\%. Each group appears in enough sentences to mask, with shared words in 75--99\% of sentences and near-cognates in 64--94\%.
-Two properties constrain the random controls. First, near-cognates are longer, averaging 6.3--7.4 characters against 4.6--5.9 for the other groups, so controls must be matched on length. Second, in distant languages almost every word is local-only, leaving few other words to draw a control from: the share of local-only words with a word of similar length (within one character) outside the group in the same sentence falls from 94\% in Minangkabau to 58\% in Buginese. Mean position is close to the middle of the sentence for every group, so position matching is not a concern.
+We label each word of a local sentence as shared, near-cognate or local-only relative to its Indonesian parallel, excluding names and numbers (4--5\% of words; rules and validation in Appendix~\ref{app:rq2}). The groups track closeness: shared words fall from 38\% of words in Minangkabau to 7\% in Buginese, while local-only words rise from 36\% to 82\%. Every group occurs in most sentences (shared in 75--99\%, near-cognates in 64--94\%), so each can be masked. Near-cognates are longer than other words, and distant languages leave few non-local-only words to draw controls from, so controls must be length-matched and cannot always be (Appendix~\ref{app:rq2}).
 
 \paragraph{Sentiment words for RQ3.}
-We mark sentiment words in the lexicon with a VADER-based polarity rule and find the matches that are local-only in each sentence (Appendix~\ref{app:rq3}). Such words occur in 23--64\% of test sentences (LO in Table~\ref{tab:eda}), fewest in Minangkabau, the closest language, and Javanese. Substitutes are often ambiguous: 52\% of matches map to several headwords, and the Indonesian and English equivalents each appear in the parallel sentences for only about 40\% of matches. Requiring both leaves 125--214 sentences per language over all splits (Clean). Labels also rest partly on topic: 79\% of neutral Indonesian sentences contain no polar headword.
+Local-only sentiment words, identified with a VADER-based polarity rule (Appendix~\ref{app:rq3}), occur in 23--64\% of test sentences (LO in Table~\ref{tab:eda}). Substitutes are often ambiguous: 52\% of matches map to several headwords, and requiring both the Indonesian and English equivalent to appear in the parallel sentences leaves 125--214 sentences per language over all splits (Clean). Labels also rest partly on topic: 79\% of neutral Indonesian sentences contain no polar headword.
 
 \section{Method}
 \label{sec:method}
 
-All experiments are inference only. Our main model is Gemma 4 E4B (base model) with greedy decoding and five-shot prompts drawn from the training split; a standard-architecture model of similar size serves as a robustness check.
+All experiments are inference only, on Gemma 4 E4B (base model) with greedy decoding and five-shot prompts from the training split; a standard-architecture model of similar size serves as a robustness check.
 
-\subsection{RQ1: Does Indonesian surface in intermediate layers?}
-We adapt the logit-lens code of \citet{wendler-etal-2024-llamas}. For each usable lexicon word in all ten languages, we prompt the model to translate it into English and, at every layer, apply the final normalization and unembedding to read the probability of the word's Indonesian and English translations. We keep only words whose Indonesian and English forms start with different tokens, so the two can be told apart, and track French as a noise floor, since an unrelated language should not surface. Our outputs are per-layer probability curves for each language and the layer at which Indonesian peaks, compared against closeness to Indonesian. Appendix~\ref{app:rq1} gives further details.
+\paragraph{RQ1.}
+Adapting the logit-lens code of \citet{wendler-etal-2024-llamas}, we prompt the model to translate each usable lexicon word into English and, at every layer, read the probability of its Indonesian and English translations after the final normalization and unembedding. We keep only words whose Indonesian and English forms start with different tokens and track French as a noise floor. We report per-layer curves for each language and compare the layer where Indonesian peaks with closeness to Indonesian (details in Appendix~\ref{app:rq1}).
 
-\subsection{RQ2: Shared versus local-only words}
-Each word in a test sentence is labeled automatically as shared (it appears in the Indonesian parallel sentence), a near-cognate (close in spelling to a word there) or local-only, excluding names and numbers. We mask each word group and measure the drop in chrF++ \citep{popovic-2017-chrf}, which combines character n-grams, giving partial credit for morphological variants, with word unigrams and bigrams that keep it sensitive to word choice, against random masks matched on count, length and position, across all ten languages.
+\paragraph{RQ2.}
+For all ten languages, we mask each word group and measure the drop in chrF++ \citep{popovic-2017-chrf}, which credits morphological variants through character n-grams while staying sensitive to word choice, against random masks matched on count, length and position.
 
-\subsection{RQ3: Sentiment and word substitution}
-For five languages spanning the range of closeness, we label the sentiment of each English output with a classifier validated on the NusaX English references and count flips against the gold label. We then replace local-only sentiment words with their Indonesian or English equivalents and test which substitution reduces flips more.
+\paragraph{RQ3.}
+For five languages spanning the range of closeness, we label each English output with a classifier validated on the NusaX English references, count flips against the gold label, and test whether replacing local-only sentiment words with their Indonesian or English equivalents reduces flips more.
 
 \section{Preliminary Results}
 \label{sec:results}
 
 \paragraph{RQ1.}
-Our preliminary RQ1 result is the word inventory in Section~\ref{sec:data}: every language retains several hundred usable lexicon words, enough for the logit-lens analysis. The model pipeline is being set up; our first step will be to confirm that the logit lens reproduces the English-pivot pattern of \citet{wendler-etal-2024-llamas} on our model before applying it to the local languages.
+Every language retains several hundred usable lexicon words (Section~\ref{sec:data}), enough for the logit-lens analysis. Our first step is to confirm that the logit lens reproduces the English-pivot pattern of \citet{wendler-etal-2024-llamas} on our model before applying it to the local languages.
 
 \paragraph{RQ2.}
-Our preliminary RQ2 result is the word grouping in Section~\ref{sec:data}. Every language has enough shared, near-cognate and local-only words for the masking experiment, and the groups vary with closeness to Indonesian as the hypothesis requires. Our next step is the unmasked chrF++ baseline for each language, followed by masking each group against matched random controls.
+Every language has enough shared, near-cognate and local-only words to mask, and the groups vary with closeness as the hypothesis requires. Next we compute the unmasked chrF++ baseline per language, then mask each group against matched controls.
 
 \paragraph{RQ3.}
-As a simple baseline, a bag-of-words classifier trained and tested on the English NusaX sentences reaches 0.745 accuracy (majority class: 0.386), but none of its 15 strongest neutral features is a sentiment word (e.g., \textit{toyota}, \textit{jakarta}). Because clean test samples are small (52--82 per language), we will score all 1,000 sentences except the few-shot examples, take both substitutes from the parallel sentences so both conditions get the same sense choice, and pool neutral flips (9--29 per language). Since the lexicon misses frequent words such as \textit{enak} ``tasty'', we will use RQ2's labeler to test whether errors concentrate on local-only words.
+A bag-of-words classifier trained and tested on the English NusaX sentences reaches 0.745 accuracy (majority class: 0.386), but none of its 15 strongest neutral features is a sentiment word (e.g., \textit{toyota}, \textit{jakarta}). Because clean test samples are small (52--82 per language), we will score all sentences except the few-shot examples, take both substitutes from the parallel sentences so both conditions share the same sense, and pool neutral flips (9--29 per language). Since the lexicon misses frequent words such as \textit{enak} `tasty', we will also use RQ2's labeler to test whether errors concentrate on local-only words.
 
 \section{Next Steps and Risks}
 \label{sec:next}
-Over the coming weeks we will run the three experiments in order of our questions: the logit-lens analysis across all ten languages and both models (RQ1), the masking experiments with matched controls (RQ2), and the substitution experiments on five languages (RQ3). The main risks have fallbacks. If the logit lens behaves inconsistently on Gemma 4, the robustness model provides a second reading; if the first-token filter leaves too few words for some languages, we will report their counts and rely on the remaining languages; and if baseline quality is near floor for the most distant languages, masking effects there will be interpreted cautiously. For the most distant languages, few words lie outside the local-only group, so length-matched controls are unavailable for up to 42\% of Buginese local-only words; we will report how many words could be matched and relax the length tolerance where needed.
+We will run the experiments in order: the logit-lens analysis on all ten languages and both models (RQ1), masking with matched controls (RQ2), and substitution on five languages (RQ3). If the logit lens behaves inconsistently on Gemma 4, the robustness model provides a second reading; if the first-token filter leaves too few words, we will report counts and rely on the remaining languages; if baseline quality is near floor for distant languages, masking effects there will be read cautiously; and where length-matched controls are unavailable (up to 42\% of Buginese local-only words), we will report match rates and relax the length tolerance.
 
-% Entries for the entire Anthology, followed by custom entries
+\section*{Limitations}
+NusaX's local sentences were translated from Indonesian, so translators may have retained Indonesian words, inflating overlap. The lexicon was partly augmented with PanLex and links local words to English only through Indonesian, so some English senses may not fit a given local word. Word-level overlap ignores morphology, so words sharing a root but differing in affixes count as different. Our conclusions rest on one main and one robustness model and may not generalize to other model families.
+
 \bibliography{custom}
 \bibliographystyle{acl_natbib}
 
@@ -187,19 +145,14 @@ For multi-token words we use length-normalized probabilities, and because one In
 
 \subsection{RQ2: Word groups}
 \label{app:rq2}
-A word is \emph{shared} if it appears in the Indonesian sentence, a \emph{near-cognate} if its edit-distance similarity to the closest Indonesian word is at least 0.67, and \emph{local-only} otherwise. We chose the threshold by reading matches at each similarity level: below 0.67, most matches are unrelated words. Short words often clear the threshold with a single edit, so words of four letters or fewer must also share their first two letters, which removes pairs such as Balinese \textit{kada} (`not') and Indonesian \textit{rada} (`rather'). Numbers and names are excluded; a word counts as a name if it is capitalized mid-sentence in the English reference and also appears in the Indonesian sentence.
+A word is \emph{shared} if it appears in the Indonesian sentence, a \emph{near-cognate} if its edit-distance similarity to the closest Indonesian word is at least 0.67, and \emph{local-only} otherwise. We chose the threshold by reading matches at each similarity level: below 0.67, most matches are unrelated words. Words of four letters or fewer must also share their first two letters, which removes pairs such as Balinese \textit{kada} (`not') and Indonesian \textit{rada} (`rather'). A word counts as a name if it is capitalized mid-sentence in the English reference and also appears in the Indonesian sentence.
 
-To check the near-cognate label, we compare each match with the lexicon. Agreement ranges from 23\% (Buginese) to 81\% (Madurese), but this is a lower bound, since many disagreements are true cognates for which the lexicon lists a synonym, such as Acehnese \textit{tulong} and Indonesian \textit{tolong} (`help'). On a hand-labeled sample of 50 Javanese and Sundanese words, the labels agree with a human reading on [X]\% of words.
+Agreement between near-cognate matches and the lexicon ranges from 23\% (Buginese) to 81\% (Madurese), a lower bound, since many disagreements are true cognates for which the lexicon lists a synonym, such as Acehnese \textit{tulong} and Indonesian \textit{tolong} (`help').
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{../eda/figures/rq2_word_groups.png}
-\caption{Share of words in each RQ2 group on the NusaX test split, with the language closest to Indonesian at the top.}
-\label{fig:rq2groups}
-\end{figure}
+Near-cognates average 6.3--7.4 characters against 4.6--5.9 for the other groups, so controls are length-matched. The share of local-only words with a word of similar length (within one character) outside the group in the same sentence falls from 94\% in Minangkabau to 58\% in Buginese. Mean position is near the middle of the sentence for every group, so position matching is not a concern.
 
 \subsection{RQ3: Sentiment words}
 \label{app:rq3}
-The lexicon has no polarity labels, so we score each Indonesian headword by the mean VADER valence \citep{hutto-gilbert-2014-vader} of its English translations, counting $|\mathrm{mean}| \geq 0.5$ as polar. We also exclude by hand words that are polar only through an unrelated sense, such as \textit{seperti} ``like''. This leaves 311 of 477 headwords polar. A matched local word is local-only if it is neither identical to nor, by the RQ2 rule (Appendix~\ref{app:rq2}), a near-cognate of any word in the Indonesian parallel sentence or its own headword.
+The lexicon has no polarity labels, so we score each Indonesian headword by the mean VADER valence \citep{hutto-gilbert-2014-vader} of its English translations, counting $|\mathrm{mean}| \geq 0.5$ as polar, and exclude by hand words that are polar only through an unrelated sense, such as \textit{seperti} `like'. This leaves 311 of 477 headwords polar. A matched local word is local-only if it is neither identical to nor, by the RQ2 rule, a near-cognate of any word in the Indonesian parallel sentence or its own headword.
 
 \end{document}
