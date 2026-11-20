@@ -28,7 +28,7 @@
 Indonesia's local languages have millions of speakers but little NLP data. They also overlap heavily with Indonesian, which large language models see far more often in training. A model can thus translate them well not because it understands them but because it recognizes their Indonesian fragments. Using the NusaX corpus, we ask whether Indonesian is an intermediary for LLMs to process these languages: Is Indonesian found in a model's intermediate layers? Does translation quality depend more on shared words with Indonesian? Do sentiment errors arise from local-only words? This preliminary report puts our questions in context with related work, analyzes the closeness of each language to Indonesian and reports preliminary results.
 \end{abstract}
 
-\section{Introduction}
+\section{Introduction and Problem Statement}
 \label{sec:intro}
 
 The ten local languages in NusaX, including Javanese and Sundanese, have millions of speakers, yet they remain among the least-resourced languages in NLP. They also overlap heavily with Indonesian, which LLMs see far more often during training. This raises a question about what translation scores measure: a model may translate a local language well because it recognizes the Indonesian words inside it, not because it understands the language itself.
@@ -61,7 +61,7 @@ The internal-pivot accounts above give RQ3 its null hypothesis: if local words m
 NusaX has 500/100/400 train/validation/test sentences per language; our analysis uses the test split as released, skipping empty cells.
 
 \paragraph{Closeness to Indonesian.}
-We measure closeness as word share, the fraction of words in a local sentence that also appear in its Indonesian parallel, and as sentence-level Jaccard overlap, which is symmetric and lets us compare every pair of languages. Both rank the languages identically (Table~\ref{tab:eda}), from Minangkabau and Banjarese to Toba Batak and Buginese. Every local language overlaps more with Indonesian than with any other local language, supporting Indonesian as the shared neighbor; the margins are smallest for Buginese (0.080 vs.\ 0.075 with Sundanese) and Javanese (0.192 vs.\ 0.176 with Balinese).
+We measure closeness as word share, or the fraction of words in a local languages sentence that also appear in the parallel Indonesian sentence, and as sentence-level Jaccard overlap. Jaccard overlap is symmetric, and lets us compare each pair of languages. Both word share and Jaccard overlap rank the languages identically (Table~\ref{tab:eda}), from Minangkabau and Banjarese to Toba Batak and Buginese. Each local language overlaps more with Indonesian than with each other Figure~\ref{fig:pairwise}, Appendix~\ref{app:figures}). This further supports Indonesian being a shared neighbor. The margins are smallest for Buginese (0.080 vs.\ 0.075 with Sundanese) and Javanese (0.192 vs.\ 0.176 with Balinese).
 
 \paragraph{Usable words for RQ1.}
 If a local word is spelled like its Indonesian translation, Indonesian in the middle layers would only reflect the input. Keeping lexicon entries whose local and Indonesian forms differ and are single words leaves several hundred words per language (Table~\ref{tab:eda}), fewest for Minangkabau, the closest language; a first-token filter follows in Section~\ref{sec:method}.
@@ -93,26 +93,30 @@ bug & 0.080 & sun & 0.075 & 0.14 & 878 & 55 & 161 \\
 \end{table}
 
 \paragraph{Word groups for RQ2.}
-We label each word of a local sentence as shared, near-cognate or local-only relative to its Indonesian parallel, excluding names and numbers (4--5\% of words; rules and validation in Appendix~\ref{app:rq2}). The groups track closeness: shared words fall from 38\% of words in Minangkabau to 7\% in Buginese, while local-only words rise from 36\% to 82\%. Every group occurs in most sentences (shared in 75--99\%, near-cognates in 64--94\%), so each can be masked. Near-cognates are longer than other words, and distant languages leave few non-local-only words to draw controls from, so controls must be length-matched and cannot always be (Appendix~\ref{app:rq2}).
+We label each word of a local sentence as either shared, near-cognate or local only, relative to its Indonesian parallel, excluding names and numbers which represent 4-5\% of words (rules and validation in Section~\ref{app:rq2}). These groups track closeness: shared words fall from 38\% of words in Minangkabau to 7\% in Buginese. Local-only words rise from 36\% to 82\%. Every group occurs in most sentences, so each can be masked (shared in 75--99\%, near-cognates in 64--94\%). Near-cognates are longer than other words, and distant languages leave few non-local only words to draw controls from. Therefore, controls must be length-matched and cannot always be (Section~\ref{app:rq2}).
 
 \paragraph{Sentiment words for RQ3.}
-Local-only sentiment words, identified with a VADER-based polarity rule (Appendix~\ref{app:rq3}), occur in 23--64\% of test sentences (LO in Table~\ref{tab:eda}). Substitutes are often ambiguous: 52\% of matches map to several headwords, and requiring both the Indonesian and English equivalent to appear in the parallel sentences leaves 125--214 sentences per language over all splits (Clean). Labels also rest partly on topic: 79\% of neutral Indonesian sentences contain no polar headword.
+We identified local only sentiment words with a VADER-based polarity rule (Section~\ref{app:rq3}). These occur in 23--64\% of test sentences (LO in Table~\ref{tab:eda}). Substitutes often are ambiguous: 52\% of matches map to several headwords. These matches require both the Indonesian and English equivalent to appear in the parallel sentences. This leaves 125-214 sentences per language over all splits. Labels also rest partly on topic, with 79\% of neutral Indonesian sentences containing no polar headword.
 
-\section{Method}
+\section{Methodology}
 \label{sec:method}
 
 All experiments are inference only, on Gemma 4 E4B (base model) with greedy decoding and five-shot prompts from the training split; a standard-architecture model of similar size serves as a robustness check.
 
 \paragraph{RQ1.}
-Adapting the logit-lens code of \citet{wendler-etal-2024-llamas}, we prompt the model to translate each usable lexicon word into English and, at every layer, read the probability of its Indonesian and English translations after the final normalization and unembedding. We keep only words whose Indonesian and English forms start with different tokens and track French as a noise floor. We report per-layer curves for each language and compare the layer where Indonesian peaks with closeness to Indonesian (details in Appendix~\ref{app:rq1}).
+Adapting the logit-lens code of \citet{wendler-etal-2024-llamas}, we prompt the model to translate each usable lexicon word into English and, at every layer, read the probability of its Indonesian and English translations after the final normalization and unembedding. For multi-token words we use length-normalized probabilities, and because one Indonesian word can have several English senses, we sum the English probability over the first tokens of all senses. We keep only words whose Indonesian and English forms start with different tokens and track French as a noise floor. We report per-layer curves for each language and compare the layer where Indonesian peaks with closeness to Indonesian. Gemma 4 injects per-layer embeddings of the input token into every layer, which could make intermediate layers appear to represent the input for architectural reasons; the robustness model guards against this.
 
 \paragraph{RQ2.}
-For all ten languages, we mask each word group and measure the drop in chrF++ \citep{popovic-2017-chrf}, which credits morphological variants through character n-grams while staying sensitive to word choice, against random masks matched on count, length and position.
+\label{app:rq2}
+A word is \emph{shared} if it appears in the Indonesian sentence, a \emph{near-cognate} if its edit-distance similarity to the closest Indonesian word is at least 0.67, and \emph{local-only} otherwise. We chose the threshold by reading matches at each similarity level: below 0.67, most matches are unrelated words. Words of four letters or fewer must also share their first two letters, which removes pairs such as Balinese \textit{kada} (`not') and Indonesian \textit{rada} (`rather'). A word counts as a name if it is capitalized mid-sentence in the English reference and also appears in the Indonesian sentence. Agreement between near-cognate matches and the lexicon ranges from 23\% (Buginese) to 81\% (Madurese), a lower bound, since many disagreements are true cognates for which the lexicon lists a synonym, such as Acehnese \textit{tulong} and Indonesian \textit{tolong} (`help').
+
+For all ten languages, we mask each word group and measure the drop in chrF++ \citep{popovic-2017-chrf}, which credits morphological variants through character n-grams while staying sensitive to word choice, against random masks matched on count, length and position. Length matters because near-cognates average 6.3--7.4 characters against 4.6--5.9 for the other groups (Figure~\ref{fig:wordlength}, Appendix~\ref{app:figures}). The share of local-only words with a word of similar length (within one character) outside the group in the same sentence falls from 94\% in Minangkabau to 58\% in Buginese. Mean position is near the middle of the sentence for every group, so position does not constrain the choice of controls.
 
 \paragraph{RQ3.}
-For five languages spanning the range of closeness, we label each English output with a classifier validated on the NusaX English references, count flips against the gold label, and test whether replacing local-only sentiment words with their Indonesian or English equivalents reduces flips more.
+\label{app:rq3}
+For five languages spanning the range of closeness, we label each English output with a classifier validated on the NusaX English references, count flips against the gold label, and test whether replacing local-only sentiment words with their Indonesian or English equivalents reduces flips more. The lexicon has no polarity labels, so we score each Indonesian headword by the mean VADER valence \citep{hutto-gilbert-2014-vader} of its English translations, counting $|\mathrm{mean}| \geq 0.5$ as polar, and exclude by hand words that are polar only through an unrelated sense, such as \textit{seperti} `like'. This leaves 311 of 477 headwords polar. A matched local word is local-only if it is neither identical to nor, by the RQ2 rule, a near-cognate of any word in the Indonesian parallel sentence or its own headword.
 
-\section{Preliminary Results}
+\section{Preliminary Work}
 \label{sec:results}
 
 \paragraph{RQ1.}
@@ -136,23 +140,23 @@ NusaX's local sentences were translated from Indonesian, so translators may have
 
 \appendix
 
-\section{Procedures}
-\label{app:procedures}
+\section{Additional Figures}
+\label{app:figures}
 
-\subsection{RQ1: Logit lens}
-\label{app:rq1}
-For multi-token words we use length-normalized probabilities, and because one Indonesian word can have several English senses, we sum the English probability over the first tokens of all senses. Gemma 4 injects per-layer embeddings of the input token into every layer, which could make intermediate layers appear to represent the input for architectural reasons; the robustness model guards against this.
+Figure~\ref{fig:pairwise} Shows the word overlap between every pair of languages behind Section~\ref{sec:data}, and Figure~\ref{fig:wordlength} the word lengths behind the length-matched controls of Section~\ref{sec:method}.
 
-\subsection{RQ2: Word groups}
-\label{app:rq2}
-A word is \emph{shared} if it appears in the Indonesian sentence, a \emph{near-cognate} if its edit-distance similarity to the closest Indonesian word is at least 0.67, and \emph{local-only} otherwise. We chose the threshold by reading matches at each similarity level: below 0.67, most matches are unrelated words. Words of four letters or fewer must also share their first two letters, which removes pairs such as Balinese \textit{kada} (`not') and Indonesian \textit{rada} (`rather'). A word counts as a name if it is capitalized mid-sentence in the English reference and also appears in the Indonesian sentence.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{../eda/figures/pairwise_similarity.pdf}
+\caption{Sentence-level Jaccard word overlap between every pair of languages on the NusaX test split, sorted by overlap with Indonesian (ind). Every local language overlaps more with Indonesian than with any other local language; the diagonal which represents each language with itself is left blank.}
+\label{fig:pairwise}
+\end{figure}
 
-Agreement between near-cognate matches and the lexicon ranges from 23\% (Buginese) to 81\% (Madurese), a lower bound, since many disagreements are true cognates for which the lexicon lists a synonym, such as Acehnese \textit{tulong} and Indonesian \textit{tolong} (`help').
-
-Near-cognates average 6.3--7.4 characters against 4.6--5.9 for the other groups, so controls are length-matched. The share of local-only words with a word of similar length (within one character) outside the group in the same sentence falls from 94\% in Minangkabau to 58\% in Buginese. Mean position is near the middle of the sentence for every group, so position matching is not a concern.
-
-\subsection{RQ3: Sentiment words}
-\label{app:rq3}
-The lexicon has no polarity labels, so we score each Indonesian headword by the mean VADER valence \citep{hutto-gilbert-2014-vader} of its English translations, counting $|\mathrm{mean}| \geq 0.5$ as polar, and exclude by hand words that are polar only through an unrelated sense, such as \textit{seperti} `like'. This leaves 311 of 477 headwords polar. A matched local word is local-only if it is neither identical to nor, by the RQ2 rule, a near-cognate of any word in the Indonesian parallel sentence or its own headword.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{../eda/figures/rq2_word_length.pdf}
+\caption{Mean length in characters of the words in each RQ2 group on the NusaX test split, with the language closest to Indonesian on the left. Near-cognates are the longest group in every language.}
+\label{fig:wordlength}
+\end{figure}
 
 \end{document}

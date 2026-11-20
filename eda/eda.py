@@ -1,5 +1,7 @@
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
 from eda.constants import LANGS, IND, ENG, FIGURES_DIR, TABLES_DIR
 from eda.data_utils import load_split
 from eda.analysis import (
@@ -16,6 +18,34 @@ GROUP_COLORS = {"shared": "#2a78d6", "near_cognate": "#eb6834",
                 "local_only": "#1baf7a", "excluded": "#b5b3ad"}
 GROUP_NAMES = {"shared": "Shared", "near_cognate": "Near-cognate",
                "local_only": "Local-only", "excluded": "Name or number"}
+
+# Figures in the paper's appendix are drawn at their printed size, one ACL column
+# (7.7 cm) wide with 8 pt text, so LaTeX does not shrink them, and saved as PDF
+# with embedded TrueType fonts (ACL requires embedded fonts).
+COLUMN_WIDTH = 7.7 / 2.54   # inches
+PRINT_STYLE = {
+    "font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8,
+    "legend.fontsize": 8, "pdf.fonttype": 42,
+}
+# Sequential blue for magnitudes, light to dark: the dataviz skill's ramp, steps 100-700.
+BLUE_RAMP = LinearSegmentedColormap.from_list(
+    "blue", ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"])
+INK = "#0b0b0b"   # near-black text
+
+
+def ink_on(rgb):
+    """White or near-black, whichever contrasts more with a fill color."""
+    def channel(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    lum = 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2])
+    return "white" if 1.05 / (lum + 0.05) > (lum + 0.05) / 0.05 else INK
+
+
+def save_print_figure(fig, name):
+    """Save a paper figure as PDF (for LaTeX) and PNG (for quick viewing)."""
+    fig.savefig(FIGURES_DIR / f"{name}.pdf")
+    fig.savefig(FIGURES_DIR / f"{name}.png", dpi=300)
+    plt.close(fig)
 
 
 def step1_load():
@@ -85,19 +115,39 @@ def step7_heatmap(test):
 
     order = matrix["ind"].sort_values(ascending=False).index   # closest to Indonesian first
     matrix = matrix.loc[order, order]
+    values = matrix.values.astype(float)
+    np.fill_diagonal(values, np.nan)   # a language with itself is always 1: left blank
 
-    fig, ax = plt.subplots(figsize=(7, 6))
-    im = ax.imshow(matrix.values, cmap="Blues")
-    ax.set_xticks(range(len(order)), order, rotation=45)
-    ax.set_yticks(range(len(order)), order)
-    for i in range(len(order)):
-        for j in range(len(order)):
-            ax.text(j, i, f"{matrix.values[i, j]:.2f}", ha="center", va="center", fontsize=7)
-    fig.colorbar(im, ax=ax, label="Word overlap (Jaccard)")
-    ax.set_title("Pairwise word overlap between languages")
-    fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "pairwise_similarity.png")
-    plt.close(fig)
+    n, vmax = len(order), 0.3
+    cmap = BLUE_RAMP.with_extremes(bad="white")
+    with plt.rc_context(PRINT_STYLE):
+        # Fixed margins in inches, so labels never clip whatever the output format.
+        left, bottom, side, top = 0.34, 0.32, 1.95, 0.06
+        fig = plt.figure(figsize=(COLUMN_WIDTH, bottom + side + top))
+        w, h = fig.get_size_inches()
+        ax = fig.add_axes([left / w, bottom / h, side / w, side / h])
+        cax = fig.add_axes([(left + side + 0.1) / w, bottom / h, 0.1 / w, side / h])
+        im = ax.imshow(np.ma.masked_invalid(values), cmap=cmap, vmin=0, vmax=vmax)
+        ax.set_xticks(range(n), order, rotation=90)
+        ax.set_yticks(range(n), order)
+        # White gaps between cells instead of borders.
+        ax.set_xticks([i + 0.5 for i in range(n - 1)], minor=True)
+        ax.set_yticks([i + 0.5 for i in range(n - 1)], minor=True)
+        ax.grid(which="minor", color="white", linewidth=1)
+        ax.tick_params(which="both", length=0)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        for i in range(n):
+            for j in range(n):
+                if i != j:
+                    v = values[i, j]
+                    ax.text(j, i, f"{v:.2f}".lstrip("0"), ha="center", va="center",
+                            fontsize=7, color=ink_on(cmap(v / vmax)))
+        bar = fig.colorbar(im, cax=cax)
+        bar.set_label("Jaccard overlap")
+        bar.outline.set_visible(False)
+        bar.ax.tick_params(length=0)
+        save_print_figure(fig, "pairwise_similarity")
 
 def step8_scatter(summary):
     fig, ax = plt.subplots()
@@ -150,7 +200,7 @@ def step10_rq2_tables(words, summary):
     print(f"\nWrote {len(sample)} words to label by hand to rq2_handcheck_sample.csv")
     return shares, groups
 
-def step11_rq2_charts(shares, groups):
+def step11_rq2_charts(shares):
     # Stacked bar: what each language's words are made of.
     parts = shares[list(GROUPS)].copy()
     parts["excluded"] = shares[NAME] + shares[NUMBER]
@@ -177,25 +227,29 @@ def step11_rq2_charts(shares, groups):
     fig.savefig(FIGURES_DIR / "rq2_word_groups.png", dpi=150)
     plt.close(fig)
 
-    # Grouped bar: mean word length per group, which random controls must match.
+def step12_rq2_length_chart(groups):
+    """Grouped bar: mean word length per group, which random controls must match."""
     lengths = groups.pivot(index="lang", columns="group", values="mean_length")[list(GROUPS)]
-    fig, ax = plt.subplots(figsize=(8, 3.8))
-    width = 0.27
-    x = range(len(lengths))
-    for k, key in enumerate(GROUPS):
-        ax.bar([i + (k - 1) * width for i in x], lengths[key], width,
-               color=GROUP_COLORS[key], edgecolor="white", linewidth=1.5, label=GROUP_NAMES[key])
-    ax.set_xticks(list(x), lengths.index)
-    ax.set_ylabel("Mean word length (characters)")
-    ax.set_title("Word length by group, closest language to Indonesian on the left")
-    ax.legend(ncol=3, frameon=False, fontsize=8)
-    ax.grid(axis="y", color="#e6e5e0", linewidth=0.8)
-    ax.set_axisbelow(True)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "rq2_word_length.png", dpi=150)
-    plt.close(fig)
+    lengths = lengths.reindex(groups["lang"].unique())   # closest to Indonesian first
+    with plt.rc_context(PRINT_STYLE):
+        fig, ax = plt.subplots(figsize=(COLUMN_WIDTH, 2.0))
+        width = 0.27
+        x = range(len(lengths))
+        for k, key in enumerate(GROUPS):
+            ax.bar([i + (k - 1) * width for i in x], lengths[key], width,
+                   color=GROUP_COLORS[key], edgecolor="white", linewidth=0.5,
+                   label=GROUP_NAMES[key])
+        ax.set_xticks(list(x), lengths.index, rotation=90)
+        ax.set_ylabel("Mean length (characters)")
+        ax.legend(ncol=3, frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0),
+                  handlelength=1, columnspacing=1.2, borderaxespad=0.2)
+        ax.grid(axis="y", color="#e6e5e0", linewidth=0.5)
+        ax.set_axisbelow(True)
+        ax.tick_params(axis="x", length=0)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        fig.tight_layout()
+        save_print_figure(fig, "rq2_word_length")
 
 def main():
     test = step1_load()
@@ -208,7 +262,8 @@ def main():
     step8_scatter(summary)
     words = step9_rq2_labels()
     shares, groups = step10_rq2_tables(words, summary)
-    step11_rq2_charts(shares, groups)
+    step11_rq2_charts(shares)
+    step12_rq2_length_chart(groups)
 
 if __name__ == "__main__":
     main()
