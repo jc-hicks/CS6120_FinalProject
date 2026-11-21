@@ -47,6 +47,24 @@ def tokenize(text: str) -> list[str]:
     return _WORD.findall(folded.replace("’", "'"))
 
 
+def tokenize_spans(text: str) -> list[tuple[str, int, int]]:
+    """``tokenize``, with each word's start and end offsets in ``text``.
+
+    Folding is done one character at a time so offsets point into the original
+    text, which lets RQ3 replace a matched form in place.
+    """
+    folded, origin = [], []
+    for i, char in enumerate(text):
+        for c in unicodedata.normalize("NFKD", char.lower()):
+            if not unicodedata.combining(c):
+                folded.append("'" if c == "’" else c)
+                origin.append(i)
+    return [
+        (m.group(), origin[m.start()], origin[m.end() - 1] + 1)
+        for m in _WORD.finditer("".join(folded))
+    ]
+
+
 def group(form: Sequence[str], indonesian: Iterable[str]) -> str:
     """Label a word, or a multi-word form, against its Indonesian parallel.
 

@@ -68,19 +68,48 @@ near-cognate or local-only against the Indonesian parallel, for RQ3.
 `neighbor.words` is RQ2's labeler: it labels every word of a sentence, including
 names and numbers.
 
-## RQ3 sentiment classifier
+## RQ3
 
-`neighbor.sentiment` wraps the English classifier that labels RQ3's
-translations, `cardiffnlp/twitter-roberta-base-sentiment-latest`, pinned to one
-commit. It needs `pip install torch transformers`, and downloads the model
-(about 500 MB) on first use.
+RQ3 runs on Minangkabau, Balinese, Ngaju, Toba Batak and Buginese (closest to
+Indonesian first), over all splits.
 
-```
-python3 -m rq3.validate_classifier
-```
+**Classifier.** `neighbor.sentiment` wraps the English classifier that labels
+the translations, `cardiffnlp/twitter-roberta-base-sentiment-latest`, pinned to
+one commit. It needs `pip install torch transformers`, and downloads the model
+(about 500 MB) on first use. `python3 -m rq3.validate_classifier` scores it on
+NusaX's human English references (0.864 test accuracy, against 0.745 for the
+bag-of-words baseline) and saves its label for every reference.
 
-scores it against the gold labels of NusaX's human English references and
-writes the scores and per-sentence predictions to [results/rq3/](results/rq3/).
+**Inputs.** `python3 -m rq3.build_inputs` (needs `pip install vaderSentiment`)
+writes:
+
+- [results/few_shot.csv](results/few_shot.csv): the five training sentences in
+  every translation prompt, shared with RQ2. Drawn with a fixed seed, 2
+  negative, 1 neutral and 2 positive, outside RQ3's clean sample and 10-35
+  English words long.
+- [results/rq3/variants.csv](results/rq3/variants.csv): 852 clean sentences,
+  each as the original, with its local-only sentiment words replaced by their
+  Indonesian equivalents, and by their English ones. All of a sentence's clean
+  words are replaced at once, by the word as it appears in the Indonesian
+  sentence or the English reference.
+- [results/rq3/substitutions.csv](results/rq3/substitutions.csv): one row per
+  replaced word. `flags` marks substitutes that may belong to another word of
+  the sentence (13% of sentences), for review.
+
+`rq3.sample` holds the clean-sample rules moved from
+[eda_rq3.ipynb](eda_rq3.ipynb), including the `NOT_SENTIMENT` exclusion list,
+and reproduces the notebook's counts.
+
+**Flips.** `rq3.flips` defines them. The primary definition only counts
+sentences whose human reference the classifier labels correctly, and a
+translation flips when its label differs from gold. As a robustness check,
+every sentence counts and a translation flips when its label differs from the
+reference's. Comparing each translation with gold on every sentence is avoided:
+where the classifier misreads the reference, a substitution that restores the
+sentiment word would count as causing a flip.
+
+Still to do: translate the three versions with Gemma 4 E4B, classify the
+outputs, and compare how often each substitution repairs a flip.
 
 ## Tests
 

@@ -1,0 +1,153 @@
+"""Run with: python3 -m unittest discover tests, or run this file directly.
+
+Tests that need the polarity rule are skipped without ``vaderSentiment``.
+"""
+
+import csv
+import importlib.util
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from neighbor.data import LOCAL_LANGUAGES, load_sentences
+from neighbor.lexicon import tokenize_spans
+from rq3 import LANGUAGES
+from rq3.build_inputs import FEW_SHOT_LABELS, FEW_SHOT_WORDS, draw_few_shot, substitute
+from rq3.flips import PRIMARY, ROBUSTNESS, flipped
+from rq3.sample import Substitute, choose, find_candidates
+
+HAS_VADER = importlib.util.find_spec("vaderSentiment") is not None
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class SubstituteTests(unittest.TestCase):
+    def test_replaces_in_place_and_keeps_capitals(self):
+        text = "Sebet sajan ningalin pasih ane jani daki dadianga."
+        self.assertEqual(
+            substitute(text, [(0, 1, "sad"), (6, 7, "filthy")]),
+            "Sad sajan ningalin pasih ane jani filthy dadianga.",
+        )
+
+    def test_multi_token_run_takes_its_inner_punctuation(self):
+        # "cado'-cado'" is two tokens joined by a hyphen.
+        self.assertEqual(substitute("yonrang cado'-cado' ri", [(1, 3, "santai")]), "yonrang santai ri")
+
+
+class CandidateTests(unittest.TestCase):
+    def find(self, phrases, text, affix=lambda w, p: w.startswith(p)):
+        return find_candidates(phrases, text, tokenize_spans(text), affix)
+
+    def test_exact_places_hide_affixed_ones(self):
+        found = self.find(["hate"], "I hate it, they hated it")
+        self.assertEqual([(c.text, c.how) for c in found], [("hate", "exact")])
+
+    def test_affixed_place_keeps_the_sentence_form(self):
+        found = self.find(["fear"], "I never Feared failure")
+        self.assertEqual([(c.text, c.phrase, c.how) for c in found], [("feared", "fear", "affixed")])
+
+    def test_short_phrases_do_not_match_affixed(self):
+        self.assertEqual(self.find(["bad"], "a badge"), [])
+
+    def test_choose_prefers_free_then_nearest_place(self):
+        found = self.find(["good"], "good food, good place, good price")   # tokens 0, 2, 4 of 6
+        taken = set()
+        first, reused = choose(found, 0.9, 6, taken)
+        self.assertEqual((first.start, reused, first.options), (4, False, 3))
+        second, reused = choose(found, 0.9, 6, taken)
+        self.assertEqual((second.start, reused), (2, False))
+
+    def test_choose_reports_reuse_when_nothing_is_free(self):
+        found = self.find(["good"], "good food")
+        taken = set()
+        choose(found, 0.0, 2, taken)
+        self.assertTrue(choose(found, 0.0, 2, taken)[1])
+
+
+class FlipTests(unittest.TestCase):
+    def test_primary_drops_sentences_the_classifier_misreads(self):
+        self.assertIsNone(flipped("neutral", "positive", "neutral"))
+        self.assertTrue(flipped("neutral", "neutral", "positive"))
+        self.assertFalse(flipped("neutral", "neutral", "neutral"))
+
+    def test_robustness_compares_with_the_reference_label(self):
+        self.assertFalse(flipped("neutral", "positive", "positive", ROBUSTNESS))
+        self.assertTrue(flipped("neutral", "positive", "neutral", ROBUSTNESS))
+
+    def test_definitions_agree_where_the_reference_is_right(self):
+        for translation in ("negative", "neutral", "positive"):
+            self.assertEqual(
+                flipped("negative", "negative", translation, PRIMARY),
+                flipped("negative", "negative", translation, ROBUSTNESS),
+            )
+
+    def test_rejects_unknown_definition(self):
+        with self.assertRaises(ValueError):
+            flipped("neutral", "neutral", "neutral", "against-gold")
+
+
+@unittest.skipUnless(HAS_VADER, "needs vaderSentiment")
+class CleanSampleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from rq3.sample import clean_matches
+
+        cls.rows = load_sentences()
+        cls.clean = {language: clean_matches(language, cls.rows) for language in LOCAL_LANGUAGES}
+
+    def test_reproduces_the_notebook_counts(self):
+        with open(ROOT / "results/eda/rq3_clean_sample.csv", newline="") as f:
+            expected = {row[""]: row for row in csv.DictReader(f)}
+        for language, matches in self.clean.items():
+            ids = {m.sentence.id for m in matches}
+            neutral = {m.sentence.id for m in matches if m.sentence.label == "neutral"}
+            with self.subTest(language=language):
+                self.assertEqual(len(ids), int(expected[language]["aligned n, all splits"]))
+                self.assertEqual(len(neutral), int(expected[language]["aligned neutral, all splits"]))
+
+    def test_known_substitutes(self):
+        found = {(m.language, m.sentence.id, m.match.form): m for m in self.clean["balinese"] + self.clean["buginese"]}
+        jejeh = found["balinese", 799, "jejeh"]
+        self.assertEqual((jejeh.indonesian.text, jejeh.english.text, jejeh.english.how), ("takut", "feared", "affixed"))
+        sebet = found["balinese", 975, "sebet"]
+        self.assertEqual((sebet.indonesian.text, sebet.english.text, sebet.flags), ("sedih", "sad", ()))
+
+    def test_flags_an_english_substitute_far_from_its_indonesian_one(self):
+        meja = next(m for m in self.clean["buginese"] if m.sentence.id == 284 and m.match.form == "meja")
+        self.assertEqual(meja.english.text, "horrible")
+        self.assertTrue(any("of a sentence from" in flag for flag in meja.flags))
+
+    def test_repeated_word_takes_successive_places(self):
+        ancak = [m for m in self.clean["minangkabau"] if m.sentence.id == 597 and m.match.form == "ancak"]
+        self.assertEqual([m.indonesian.text for m in ancak], ["bagus", "indah", "cantik"])
+
+    def test_few_shot_draw(self):
+        clean_ids = {m.sentence.id for language in LANGUAGES for m in self.clean[language]}
+        shots = draw_few_shot(clean_ids)
+        self.assertEqual(shots, draw_few_shot(clean_ids))
+        self.assertEqual(sorted(r.label for r in shots), sorted(l for l, k in FEW_SHOT_LABELS.items() for _ in range(k)))
+        low, high = FEW_SHOT_WORDS
+        for r in shots:
+            self.assertEqual(r.split, "train")
+            self.assertNotIn(r.id, clean_ids)
+            self.assertTrue(low <= len(r.text["english"].split()) <= high)
+            self.assertEqual(len(r.text), 12)
+
+
+class TokenizeSpansTests(unittest.TestCase):
+    def test_matches_tokenize_on_the_whole_corpus(self):
+        from neighbor.lexicon import tokenize
+
+        for row in load_sentences():
+            for language, text in row.text.items():
+                spans = tokenize_spans(text)
+                self.assertEqual([w for w, _, _ in spans], tokenize(text), (row.id, language))
+
+    def test_offsets_point_into_the_original_text(self):
+        text = "Café’s  BAIK-baik!"
+        self.assertEqual([text[s:e] for _, s, e in tokenize_spans(text)], ["Café’s", "BAIK-baik"])
+
+
+if __name__ == "__main__":
+    unittest.main()
