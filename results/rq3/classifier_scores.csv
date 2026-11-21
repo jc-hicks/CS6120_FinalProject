@@ -1,0 +1,11 @@
+subset,row,precision,recall,f1,support
+test,negative,0.938,0.895,0.916,153
+test,neutral,0.780,0.667,0.719,96
+test,positive,0.839,0.959,0.895,147
+test,accuracy,,,0.864,396
+test,macro avg,,,0.844,396
+all splits,negative,0.914,0.894,0.904,379
+all splits,neutral,0.787,0.649,0.711,239
+all splits,positive,0.848,0.962,0.902,371
+all splits,accuracy,,,0.860,989
+all splits,macro avg,,,0.839,989

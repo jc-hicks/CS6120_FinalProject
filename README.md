@@ -68,6 +68,20 @@ near-cognate or local-only against the Indonesian parallel, for RQ3.
 `neighbor.words` is RQ2's labeler: it labels every word of a sentence, including
 names and numbers.
 
+## RQ3 sentiment classifier
+
+`neighbor.sentiment` wraps the English classifier that labels RQ3's
+translations, `cardiffnlp/twitter-roberta-base-sentiment-latest`, pinned to one
+commit. It needs `pip install torch transformers`, and downloads the model
+(about 500 MB) on first use.
+
+```
+python3 -m rq3.validate_classifier
+```
+
+scores it against the gold labels of NusaX's human English references and
+writes the scores and per-sentence predictions to [results/rq3/](results/rq3/).
+
 ## Tests
 
 ```
