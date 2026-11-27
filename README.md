@@ -108,8 +108,18 @@ reference's. Comparing each translation with gold on every sentence is avoided:
 where the classifier misreads the reference, a substitution that restores the
 sentiment word would count as causing a flip.
 
-Still to do: translate the three versions with Gemma 4 E4B, classify the
-outputs, and compare how often each substitution repairs a flip.
+**Translation.** `neighbor.translation` translates with the base
+`google/gemma-4-E4B`, pinned to one commit: a five-shot prompt built from
+[results/few_shot.csv](results/few_shot.csv), greedy decoding, and the first
+line of output as the translation. RQ2's unmasked baseline should use the same
+module, so RQ3's original condition and RQ2's baseline are the same
+translations. The model needs a GPU with about 16 GB free, such as a Colab L4
+or A100. [rq3_translate_colab.ipynb](rq3_translate_colab.ipynb) runs
+`python3 -m rq3.translate`, first as a pilot (`--pilot 20`) and then on all
+2,556 translations, saving to Google Drive and resuming after a disconnect.
+
+Still to do: classify the translations and compare how often each
+substitution repairs a flip.
 
 ## Tests
 

@@ -1,0 +1,136 @@
+"""Translate RQ3's three versions of every clean sentence into English.
+
+Run from the repo root on a GPU (rq3_translate_colab.ipynb does this on Colab):
+
+    python3 -m rq3.translate --pilot 20    # the first 20 sentences per language
+    python3 -m rq3.translate               # all 852 sentences x 3 versions
+
+Reads results/rq3/variants.csv and writes one row per sentence, language and
+version (original, indonesian, english) to results/rq3/translations.csv, or
+translations_pilot.csv with --pilot. Rows are appended as each chunk finishes,
+and a rerun skips what is already there, so an interrupted run resumes where it
+stopped. A JSON file next to the output records the model, prompt and
+decoding settings. Each version is tagged with what replaced the local-only
+sentiment words: nothing, their Indonesian or their English equivalents.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import platform
+import time
+from pathlib import Path
+
+from neighbor.translation import MAX_NEW_TOKENS, MODEL, REVISION, Translator, build_prompt, load_few_shot
+
+VARIANTS = Path("results/rq3/variants.csv")
+OUT = Path("results/rq3/translations.csv")
+PILOT_OUT = Path("results/rq3/translations_pilot.csv")
+CONDITIONS = ("original", "indonesian", "english")
+FIELDS = ["language", "id", "split", "label", "condition", "source", "translation", "stopped"]
+
+
+def jobs(variants: list[dict], pilot: int | None = None) -> list[dict]:
+    """One job per sentence, language and version; with ``pilot``, only the first sentences per language."""
+    seen: dict[str, int] = {}
+    result = []
+    for row in variants:
+        seen[row["language"]] = seen.get(row["language"], 0) + 1
+        if pilot is not None and seen[row["language"]] > pilot:
+            continue
+        for condition in CONDITIONS:
+            result.append({
+                "language": row["language"], "id": row["id"], "split": row["split"],
+                "label": row["label"], "condition": condition, "source": row[condition],
+            })
+    return result
+
+
+def key(row: dict) -> tuple[str, str, str]:
+    return row["language"], str(row["id"]), row["condition"]
+
+
+def already_done(path: Path) -> set[tuple[str, str, str]]:
+    if not path.exists():
+        return set()
+    with open(path, newline="") as f:
+        return {key(row) for row in csv.DictReader(f)}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--pilot", type=int, help="translate only the first N sentences per language")
+    parser.add_argument("--out", type=Path, help="output CSV (default: results/rq3/translations.csv)")
+    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--chunk", type=int, default=96, help="prompts translated between writes")
+    args = parser.parse_args()
+    out = args.out or (PILOT_OUT if args.pilot else OUT)
+
+    with open(VARIANTS, newline="") as f:
+        variants = list(csv.DictReader(f))
+    shots = load_few_shot()
+    shot_ids = {str(s.id) for s in shots}
+    if shot_ids & {row["id"] for row in variants}:
+        raise SystemExit(f"Few-shot sentences {shot_ids} overlap the sentences to translate")
+
+    done = already_done(out)
+    todo = [job for job in jobs(variants, args.pilot) if key(job) not in done]
+    print(f"{len(done)} already translated in {out}, {len(todo)} to go")
+    if not todo:
+        return
+
+    translator = Translator(batch_size=args.batch_size)
+    _write_metadata(out, translator, shots, args, len(todo))
+    # Translating similar lengths together wastes less padding.
+    todo.sort(key=lambda job: (job["language"], len(job["source"])))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    new_file = not out.exists()
+    started = time.time()
+    with open(out, "a", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        if new_file:
+            writer.writeheader()
+        for start in range(0, len(todo), args.chunk):
+            chunk = todo[start:start + args.chunk]
+            prompts = [build_prompt(job["language"], job["source"], shots) for job in chunk]
+            for job, translation in zip(chunk, translator.translate(prompts)):
+                writer.writerow({**job, "translation": translation.text, "stopped": int(translation.stopped)})
+            f.flush()
+            finished = start + len(chunk)
+            elapsed = time.time() - started
+            print(f"{finished}/{len(todo)} translated, {elapsed / 60:.1f} min, "
+                  f"about {elapsed / finished * (len(todo) - finished) / 60:.1f} min left", flush=True)
+
+
+def _write_metadata(out: Path, translator: Translator, shots, args, todo: int) -> None:
+    """Record the settings, adding one entry per run so a resumed run is visible."""
+    import torch
+    import transformers
+
+    path = out.with_suffix(".json")
+    metadata = json.loads(path.read_text()) if path.exists() else {
+        "model": MODEL,
+        "revision": REVISION,
+        "decoding": {"greedy": True, "max_new_tokens": MAX_NEW_TOKENS, "stop": "\\n", "dtype": "bfloat16"},
+        "few_shot_ids": [s.id for s in shots],
+        "example_prompt": build_prompt("balinese", "<source sentence>", shots),
+        "runs": [],
+    }
+    device = torch.cuda.get_device_name() if translator.device == "cuda" else translator.device
+    metadata["runs"].append({
+        "started": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "translations": todo,
+        "device": device,
+        "batch_size": args.batch_size,
+        "torch": torch.__version__,
+        "transformers": transformers.__version__,
+        "python": platform.python_version(),
+    })
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
