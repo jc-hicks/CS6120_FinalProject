@@ -250,8 +250,9 @@ weighting each stratum by its counts of flipped and unflipped sentences.
 
 - **Flip rates and repairs:** `python3 -m rq3.analyze` labels every translation
   and writes [translation_labels.csv](translation_labels.csv),
-  [flip_rates.csv](flip_rates.csv) and [repairs.csv](repairs.csv). Every table
-  and count above comes from those files, except in the local-only section.
+  [flip_rates.csv](flip_rates.csv), [repairs.csv](repairs.csv) and
+  [statistics.csv](statistics.csv). Every table and count above comes from
+  those files, except in the local-only section.
   - Sentences dropped in either review (`rq3.review` reads
     substitution_review.csv and sentiment_review.csv) are labelled like the
     others and marked in translation_labels.csv's `dropped` column. They are
@@ -271,12 +272,10 @@ weighting each stratum by its counts of flipped and unflipped sentences.
     the length check.
   - Both comparisons use both flip definitions, 10,000 permutations and a
     fixed seed.
-- **Statistics not written by the script:** the confidence interval, the
-  comparison over all 685 sentences, the per-language Fisher tests and the
-  McNemar tests against the original. All are computed from
-  translation_labels.csv, leaving out dropped sentences:
-  - the confidence interval is a Wald interval for a difference of paired
-    proportions;
-  - the Fisher tests are two-sided exact tests;
-  - the McNemar tests against the original pair the repaired and broken
-    counts in repairs.csv.
+- **Other tests:** statistics.csv holds the tests not in repairs.csv, from
+  the shared statistics in `neighbor/stats.py`:
+  - the confidence interval on the difference in repair rates, a Wald
+    interval for a difference of paired proportions;
+  - the exact McNemar tests of each substitution against the original, and
+    of the two against each other over all 685 sentences;
+  - the two-sided exact Fisher tests of lost against carried, per language.

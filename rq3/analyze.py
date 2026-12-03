@@ -28,6 +28,11 @@ rest and marked in the ``dropped`` column, but left out of every count.
 
 Writes results/rq3/translation_labels.csv (one row per translation),
 results/rq3/flip_rates.csv and results/rq3/repairs.csv, and prints the tables.
+results/rq3/statistics.csv holds the remaining tests, from neighbor.stats:
+the difference in repair rates with a 95% Wald interval for paired
+proportions, each substitution's flip rate against the original's and the two
+against each other (exact McNemar), and the flip rate where a clean word was
+lost against where all were carried (exact Fisher), per language and pooled.
 """
 
 from __future__ import annotations
@@ -35,12 +40,12 @@ from __future__ import annotations
 import argparse
 import csv
 from collections import defaultdict
-from math import comb
 from pathlib import Path
 from typing import Iterable
 
 from neighbor.data import load_sentences
 from neighbor.lexicon import contains, tokenize, tokenize_spans
+from neighbor.stats import Estimate, fisher_exact, mcnemar_exact, paired_proportion_difference
 from rq3 import LANGUAGES
 from rq3.flips import PRIMARY, ROBUSTNESS, flipped
 from rq3.review import REVIEW, SENTIMENT_REVIEW, dropped, not_sentiment, word_key
@@ -52,15 +57,6 @@ OUT = Path("results/rq3")
 CONDITIONS = ("original", "indonesian", "english")
 DEFINITIONS = (PRIMARY, ROBUSTNESS)
 POOLED = "all"
-
-
-def mcnemar_exact(b: int, c: int) -> float:
-    """Two-sided exact McNemar p-value for b and c discordant pairs."""
-    n = b + c
-    if n == 0:
-        return 1.0
-    tail = sum(comb(n, k) for k in range(min(b, c) + 1)) / 2 ** n
-    return min(1.0, 2 * tail)
 
 
 def carried(words, translation: str) -> bool:
@@ -84,16 +80,22 @@ def copied(words, translation: str, condition: str) -> bool:
     return False
 
 
-def repairs(rows: Iterable[dict], definition: str) -> dict:
-    """Repair and break counts for one group of sentences under one definition."""
+def paired_flips(rows: Iterable[dict], definition: str) -> list[tuple[bool, bool, bool]]:
+    """(original, indonesian, english) flips of each sentence counted under a definition.
+
+    Sentences not counted under the definition, or missing a version, are left out.
+    """
     by_sentence = defaultdict(dict)
     for row in rows:
         by_sentence[row["language"], row["id"]][row["condition"]] = row[f"flip_{definition}"]
+    return [tuple(flips[c] == 1 for c in CONDITIONS) for flips in by_sentence.values()
+            if len(flips) == len(CONDITIONS) and "" not in flips.values()]
+
+
+def repairs(rows: Iterable[dict], definition: str) -> dict:
+    """Repair and break counts for one group of sentences under one definition."""
     counts = defaultdict(int)
-    for flips in by_sentence.values():
-        if len(flips) < len(CONDITIONS) or "" in flips.values():
-            continue   # not counted under this definition, or a version missing
-        original, ind, eng = (flips[c] == 1 for c in CONDITIONS)
+    for original, ind, eng in paired_flips(rows, definition):
         counts["sentences"] += 1
         if original:
             counts["original flips"] += 1
@@ -106,6 +108,45 @@ def repairs(rows: Iterable[dict], definition: str) -> dict:
             counts["broken english"] += eng
     counts["mcnemar p"] = mcnemar_exact(counts["only indonesian repairs"], counts["only english repairs"])
     return dict(counts)
+
+
+def statistics(rows: list[dict], definition: str) -> list[dict]:
+    """The tests beyond repairs.csv, under one definition. Rates are fractions."""
+    out = []
+
+    def add(comparison: str, group: str, e: Estimate, counts: str) -> None:
+        out.append({"definition": definition, "comparison": comparison, "group": group,
+                    "value": e.value, "low": e.low, "high": e.high, "p": e.p, "counts": counts})
+
+    flips = paired_flips(rows, definition)
+    n = len(flips)
+    flipped = [f for f in flips if f[0]]
+    only_ind = sum(not i and e for _, i, e in flipped)
+    only_eng = sum(i and not e for _, i, e in flipped)
+    repaired = {k: sum(not f[k] for f in flipped) for k in (1, 2)}
+    add("repair rate: indonesian - english", POOLED,
+        paired_proportion_difference(only_ind, only_eng, len(flipped)),
+        f"{repaired[1]} vs {repaired[2]} of {len(flipped)} flips")
+    for k, name in ((1, "indonesian"), (2, "english")):
+        broken = sum(not f[0] and f[k] for f in flips)
+        add(f"flip rate: {name} - original", POOLED, paired_proportion_difference(broken, repaired[k], n),
+            f"{repaired[k]} repaired, {broken} broken, of {n}")
+    flip_ind = sum(i and not e for _, i, e in flips)
+    flip_eng = sum(e and not i for _, i, e in flips)
+    add("flip rate: indonesian - english", POOLED, paired_proportion_difference(flip_ind, flip_eng, n),
+        f"{flip_ind} flip only with indonesian, {flip_eng} only with english, of {n}")
+
+    original = [r for r in rows if r["condition"] == "original" and r[f"flip_{definition}"] != ""]
+    for language in (*LANGUAGES, POOLED):
+        rs = original if language == POOLED else [r for r in original if r["language"] == language]
+        lost = [r[f"flip_{definition}"] == 1 for r in rs if not r["carried"]]
+        kept = [r[f"flip_{definition}"] == 1 for r in rs if r["carried"]]
+        if lost and kept:
+            a, c = sum(lost), sum(kept)
+            add("flip rate: lost - carried", language,
+                Estimate(a / len(lost) - c / len(kept), p=fisher_exact(a, len(lost) - a, c, len(kept) - c)),
+                f"{a}/{len(lost)} vs {c}/{len(kept)}")
+    return out
 
 
 def main() -> None:
@@ -167,6 +208,7 @@ def main() -> None:
     _write_flip_rates(args.out / "flip_rates.csv", groups)
     _write_repairs(args.out / "repairs.csv", groups, kept)
     _print_word_checks(kept)
+    _write_statistics(args.out / "statistics.csv", kept)
 
 
 def _write_flip_rates(path: Path, groups: dict) -> None:
@@ -216,6 +258,22 @@ def _write_repairs(path: Path, groups: dict, rows: list) -> None:
                       f"{r.get('repaired english', 0):>7} {r.get('only indonesian repairs', 0):>8} "
                       f"{r.get('only english repairs', 0):>8} {r['mcnemar p']:>6.3f} "
                       f"{r.get('broken indonesian', 0):>7} {r.get('broken english', 0):>7}")
+
+
+def _write_statistics(path: Path, rows: list) -> None:
+    results = [r for definition in DEFINITIONS for r in statistics(rows, definition)]
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(results[0]))
+        writer.writeheader()
+        for r in results:
+            writer.writerow({**r, **{k: "" if r[k] is None else f"{r[k]:.4f}" for k in ("value", "low", "high")},
+                             "p": f"{r['p']:.4g}"})
+    print(f"\nOther tests ({path.name}), {PRIMARY}: difference, 95% interval, p")
+    for r in results:
+        if r["definition"] == PRIMARY:
+            interval = "" if r["low"] is None else f"({100 * r['low']:+.1f}, {100 * r['high']:+.1f})"
+            print(f"  {r['comparison']:34} {r['group']:12} {100 * r['value']:+6.1f} pts {interval:16} "
+                  f"p = {r['p']:.2g}   {r['counts']}")
 
 
 def _print_word_checks(rows: list) -> None:

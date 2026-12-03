@@ -18,9 +18,9 @@ as a .png. Needs matplotlib.
 from __future__ import annotations
 
 import csv
-from math import sqrt
 from pathlib import Path
 
+from neighbor.stats import wilson
 from rq3 import LANGUAGES
 from rq3.flips import PRIMARY
 
@@ -48,17 +48,6 @@ PRINT_STYLE = {
 BAR = 0.24      # bar thickness, in row units
 STEP = 0.27     # distance between bars in a row; the difference is the white gap
 POOLED_GAP = 0.45
-
-
-def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    """The Wilson score interval for k successes in n trials."""
-    if n == 0:
-        return 0.0, 0.0
-    p = k / n
-    denominator = 1 + z * z / n
-    centre = (p + z * z / (2 * n)) / denominator
-    half = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denominator
-    return max(0.0, centre - half), min(1.0, centre + half)
 
 
 def load(path: Path = RATES, definition: str = PRIMARY) -> dict[tuple[str, str], tuple[int, int]]:
@@ -105,7 +94,7 @@ def main() -> None:
                    handlelength=1, columnspacing=1.2, borderaxespad=0.2)
         fig.tight_layout(rect=(0, 0, 1, 0.93))
         OUT.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(OUT.with_suffix(".pdf"))
+        fig.savefig(OUT.with_suffix(".pdf"), metadata={"CreationDate": None})   # same bytes on every run
         fig.savefig(OUT.with_suffix(".png"), dpi=300)
         plt.close(fig)
     print(f"Wrote {OUT.with_suffix('.pdf')} and {OUT.with_suffix('.png')}")

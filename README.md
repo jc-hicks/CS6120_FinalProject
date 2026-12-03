@@ -155,8 +155,10 @@ original flip (exact McNemar test). It also checks whether flips concentrate
 where the original translation lost a clean word, and how often a clean word
 was left untranslated. It writes
 [results/rq3/translation_labels.csv](results/rq3/translation_labels.csv),
-[results/rq3/flip_rates.csv](results/rq3/flip_rates.csv) and
-[results/rq3/repairs.csv](results/rq3/repairs.csv).
+[results/rq3/flip_rates.csv](results/rq3/flip_rates.csv),
+[results/rq3/repairs.csv](results/rq3/repairs.csv) and
+[results/rq3/statistics.csv](results/rq3/statistics.csv), the other tests
+behind the findings.
 `python3 -m rq3.figure` (needs `pip install matplotlib`) then draws the flip
 rates per language and version, with 95% Wilson intervals, as the paper figure
 [results/rq3/flip_rates.pdf](results/rq3/flip_rates.pdf), plus a PNG.
@@ -171,6 +173,67 @@ labelling the new ones with the classifier
 and writes
 [results/rq3/local_only_all_sentences.csv](results/rq3/local_only_all_sentences.csv).
 The findings are in [results/rq3/findings.md](results/rq3/findings.md).
+
+## Shared statistics
+
+`neighbor.stats` holds the statistics the three RQs share. Its functions take
+plain lists or arrays, and the random ones use the project seed, 6120. It
+needs NumPy, and `pip install sacrebleu` for chrF++.
+
+| Need | Function |
+|---|---|
+| RQ2: chrF++ drop from masking a group, against its matched control | `masking_effect`, or the `masking` command below |
+| A paired bootstrap interval for a difference | `paired_bootstrap` (per-sentence scores), `corpus_bootstrap` (corpus metrics such as chrF++) |
+| Any statistic, resampled within languages or by sentence | `bootstrap(statistic, n, strata=..., clusters=...)` |
+| RQ1: does Indonesian's peak layer follow closeness? | `rank_correlation` (Spearman's rho, exact permutation p-value for ten languages), or the `correlation` command |
+| Many tests at once | `holm` (Holm-Bonferroni adjusted p-values) |
+| Proportions and counts (RQ3) | `wilson`, `paired_proportion_difference`, `mcnemar_exact`, `fisher_exact` |
+
+Bootstrap intervals are 95% percentile intervals over 10,000 resamples. chrF++
+is recomputed at corpus level on each resample, from per-sentence statistics
+(Koehn, 2004), so it matches sacreBLEU's corpus score.
+
+**RQ2.** For each language and word group, the command reports corpus chrF++
+for the unmasked, masked and control translations. It also gives the drop from
+masking the group, the drop from masking its control, and their difference
+(the effect), each with an interval paired over sentences. The effect also
+gets a p-value, Holm-adjusted over all languages and groups. A pooled row per
+group resamples sentence ids, so each NusaX sentence moves with all its
+languages.
+
+```
+python3 -m neighbor.stats masking results/original_translations.csv results/rq2/masked.csv --out results/rq2/masking.csv
+```
+
+It reads CSV files with columns `language`, `id` (the NusaX sentence id),
+`condition` and `translation`:
+
+- `unmasked`, or `original` as in
+  [results/original_translations.csv](results/original_translations.csv),
+  is the baseline;
+- a masked translation has the group as its condition (`shared`,
+  `near_cognate` or `local_only`);
+- its control has the group plus `_control` (`shared_control`), one per
+  sentence.
+
+A sentence counts for a group when it has all three. The English references
+come from NusaX.
+
+**RQ1.** The command takes a CSV with one row per language and prints
+Spearman's rho with a two-sided permutation p-value. The p-value is exact: it
+checks all 3.6 million orderings of ten languages in about a second.
+
+```
+python3 -m neighbor.stats correlation results/rq1/peaks.csv --x closeness --y peak_layer
+```
+
+For an interval on rho that also reflects how uncertain each language's peak
+layer is, use `bootstrap` with `strata` set to each word's language. Each
+resample then draws words within each language, recomputes every peak, and
+recomputes rho.
+
+These input formats are a proposal for RQ1's and RQ2's outputs, still to be
+agreed.
 
 ## Tests
 

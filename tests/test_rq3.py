@@ -88,15 +88,6 @@ class FlipTests(unittest.TestCase):
 
 
 class AnalysisTests(unittest.TestCase):
-    def test_mcnemar_exact(self):
-        from rq3.analyze import mcnemar_exact
-
-        self.assertEqual(mcnemar_exact(0, 0), 1.0)
-        self.assertEqual(mcnemar_exact(3, 3), 1.0)
-        # 6 vs 0: two-sided 2 * 0.5**6
-        self.assertAlmostEqual(mcnemar_exact(6, 0), 2 / 64)
-        self.assertAlmostEqual(mcnemar_exact(1, 9), mcnemar_exact(9, 1))
-
     def test_repairs_counts(self):
         from rq3.analyze import repairs
 
@@ -113,18 +104,27 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual((r["only indonesian repairs"], r["only english repairs"]), (1, 1))
         self.assertEqual((r["broken indonesian"], r.get("broken english", 0)), (1, 0))
 
+    def test_statistics(self):
+        from rq3.analyze import statistics
+
+        def sentence(i, carried, original, ind, eng):
+            return [{"language": "ngaju", "id": str(i), "condition": c, "carried": carried, "flip_x": f}
+                    for c, f in zip(("original", "indonesian", "english"), (original, ind, eng))]
+
+        rows = (sentence(1, 0, 1, 0, 1) + sentence(2, 0, 1, 0, 0) + sentence(3, 1, 1, 1, 0)
+                + sentence(4, 1, 0, 1, 0) + sentence(5, 1, "", "", ""))
+        found = {(r["comparison"], r["group"]): r for r in statistics(rows, "x")}
+        repair = found["repair rate: indonesian - english", "all"]
+        self.assertEqual(repair["counts"], "2 vs 2 of 3 flips")
+        self.assertEqual(repair["value"], 0.0)   # one sentence repaired by each alone
+        self.assertEqual(found["flip rate: indonesian - original", "all"]["counts"],
+                         "2 repaired, 1 broken, of 4")
+        lost = found["flip rate: lost - carried", "ngaju"]
+        self.assertEqual(lost["counts"], "2/2 vs 1/2")
+        self.assertAlmostEqual(lost["value"], 0.5)
+
 
 class FigureTests(unittest.TestCase):
-    def test_wilson_interval(self):
-        from rq3.figure import wilson
-
-        low, high = wilson(0, 10)
-        self.assertEqual(low, 0.0)
-        self.assertAlmostEqual(high, 0.2775, places=4)
-        low, high = wilson(5, 10)
-        self.assertAlmostEqual(low + high, 1.0)   # symmetric around one half
-        self.assertEqual(wilson(0, 0), (0.0, 0.0))
-
     def test_load_reads_every_bar(self):
         from rq3.figure import CONDITIONS, POOLED, load
 
