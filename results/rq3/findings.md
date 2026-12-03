@@ -50,6 +50,13 @@ Primary definition, flips out of the sentences counted:
 | Buginese    |       148 |  38.5% (57)  |  26.4% (39) |  25.0% (37) |
 | **All**     |   **759** | **15.8% (120)** | **10.8% (82)** | **11.7% (89)** |
 
+![Flip rates per language for the original sentences and with Indonesian or
+English substitutes, with 95% Wilson intervals](flip_rates.png)
+
+The same rates as a figure, with a 95% Wilson interval on each bar
+([PDF for the paper](flip_rates.pdf)). The intervals are per bar. The
+Indonesian-English comparison is paired, and is tested below.
+
 Both substitutions lower the pooled flip rate, compared with the original
 (exact McNemar on the same sentences):
 
@@ -220,6 +227,9 @@ weighting each stratum by its counts of flipped and unflipped sentences.
     substitution_review.csv) are labelled like the others and marked in
     translation_labels.csv's `dropped` column. They are left out of every
     count.
+- **Figure:** `python3 -m rq3.figure` (needs matplotlib) draws
+  [flip_rates.pdf](flip_rates.pdf) and [flip_rates.png](flip_rates.png) from
+  flip_rates.csv.
 - **Local-only words, clean sample:** `python3 -m rq3.local_only` reads
   translation_labels.csv and writes [local_only.csv](local_only.csv).
 - **Local-only words, every sentence:**

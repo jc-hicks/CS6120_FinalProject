@@ -149,6 +149,9 @@ was left untranslated. It writes
 [results/rq3/translation_labels.csv](results/rq3/translation_labels.csv),
 [results/rq3/flip_rates.csv](results/rq3/flip_rates.csv) and
 [results/rq3/repairs.csv](results/rq3/repairs.csv).
+`python3 -m rq3.figure` (needs `pip install matplotlib`) then draws the flip
+rates per language and version, with 95% Wilson intervals, as the paper figure
+[results/rq3/flip_rates.pdf](results/rq3/flip_rates.pdf), plus a PNG.
 
 `python3 -m rq3.local_only` then uses RQ2's labeler to check whether flipped
 sentences have a larger share of local-only words than other sentences of the

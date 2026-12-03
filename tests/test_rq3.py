@@ -114,6 +114,28 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual((r["broken indonesian"], r.get("broken english", 0)), (1, 0))
 
 
+class FigureTests(unittest.TestCase):
+    def test_wilson_interval(self):
+        from rq3.figure import wilson
+
+        low, high = wilson(0, 10)
+        self.assertEqual(low, 0.0)
+        self.assertAlmostEqual(high, 0.2775, places=4)
+        low, high = wilson(5, 10)
+        self.assertAlmostEqual(low + high, 1.0)   # symmetric around one half
+        self.assertEqual(wilson(0, 0), (0.0, 0.0))
+
+    def test_load_reads_every_bar(self):
+        from rq3.figure import CONDITIONS, POOLED, load
+
+        counts = load()
+        for language in (*LANGUAGES, POOLED):
+            for condition in CONDITIONS:
+                flips, n = counts[language, condition]
+                self.assertLessEqual(flips, n)
+        self.assertEqual(counts[POOLED, "original"], (120, 759))
+
+
 class ReviewTests(unittest.TestCase):
     def test_dropped_sentences(self):
         from rq3.review import dropped
