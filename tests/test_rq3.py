@@ -133,17 +133,44 @@ class FigureTests(unittest.TestCase):
             for condition in CONDITIONS:
                 flips, n = counts[language, condition]
                 self.assertLessEqual(flips, n)
-        self.assertEqual(counts[POOLED, "original"], (120, 759))
+        self.assertEqual(counts[POOLED, "original"], (106, 685))
 
 
 class ReviewTests(unittest.TestCase):
     def test_dropped_sentences(self):
-        from rq3.review import dropped
+        from rq3.review import dropped, sentiment_drops, substitution_drops
 
+        self.assertEqual(len(substitution_drops()), 11)
+        self.assertEqual(len(sentiment_drops()), 96)
         result = dropped()
-        self.assertEqual(len(result), 9)
+        self.assertEqual(len(result), 107)
         self.assertIn(("ngaju", "58"), result)   # "kinda" for words meaning "good"
+        self.assertIn(("ngaju", "64"), result)   # "horror" for "afraid"
+        self.assertIn(("balinese", "122"), result)   # only "Thank you." closing a notice
         self.assertNotIn(("ngaju", "284"), result)   # "horrible": keep, check
+        self.assertNotIn(("ngaju", "308"), result)   # "well" from "as well": keep, check
+
+    def test_sentiment_review_names_clean_words(self):
+        if not HAS_VADER:
+            self.skipTest("needs vaderSentiment")
+        from collections import defaultdict
+
+        from rq3.review import SENTIMENT_REVIEW, not_sentiment, word_key
+        from rq3.sample import clean_matches
+
+        rows = load_sentences()
+        words = defaultdict(list)
+        for language in LANGUAGES:
+            for m in clean_matches(language, rows):
+                words[language, str(m.sentence.id)].append(word_key(m))
+        listed = not_sentiment()
+        self.assertLessEqual(listed, {k for ks in words.values() for k in ks})
+        with open(SENTIMENT_REVIEW, newline="") as f:
+            decision = {(r["language"], r["id"]): r["sentence"] for r in csv.DictReader(f)}
+        for sentence, d in decision.items():
+            # Dropped exactly when none of the sentence's clean words carries sentiment.
+            all_listed = all(k in listed for k in words[sentence])
+            self.assertEqual(d, "drop" if all_listed else "keep", sentence)
 
     def test_review_covers_every_flagged_sentence(self):
         if not HAS_VADER:

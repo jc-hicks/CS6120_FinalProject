@@ -99,10 +99,18 @@ writes:
 Those sentences, and every substitute matched through an affix, were reviewed
 by hand.
 [results/rq3/substitution_review.csv](results/rq3/substitution_review.csv)
-records the decision and reason for each. `rq3.review` reads it, and the
-analyses leave out the 9 sentences marked "drop", where a substitute is not an
-equivalent of its local word. An example is English "kinda", matched as an
-affixed form of "kind".
+records the decision and reason for each. The analyses leave out the 11
+sentences marked "drop", where a substitute is not an equivalent of its local
+word. An example is English "kinda", matched as an affixed form of "kind".
+
+Every clean word was also read in context, because the polarity rule takes a
+word's polarity from any of its Indonesian headwords and so lets through some
+words that carry no sentiment where they are used, such as *terima kasih*
+closing a notice ("Thank you.").
+[results/rq3/sentiment_review.csv](results/rq3/sentiment_review.csv) lists
+those 117 word uses with a reason for each. The analyses leave out the 96
+sentences where they are the only clean words, and leave the rest out of the
+lost-word check. `rq3.review` reads both files.
 
 `rq3.sample` holds the clean-sample rules moved from
 [eda_rq3.ipynb](eda_rq3.ipynb), including the `NOT_SENTIMENT` exclusion list,

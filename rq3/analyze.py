@@ -12,7 +12,8 @@ then, under both flip definitions (rq3.flips):
 - breaks: sentences whose original translation was right but a substitution
   flipped.
 
-Two word-level checks use the clean words of each sentence:
+Two word-level checks use the clean words of each sentence, leaving out
+those the sentiment-word review (rq3.review) found carry no sentiment:
 
 - carried: whether every clean word reached the original translation, i.e.
   one of its English equivalents appears in it. Flips should concentrate where
@@ -22,9 +23,8 @@ Two word-level checks use the clean words of each sentence:
   An English classifier cannot read a copied word, so these are counted apart
   from flips.
 
-Sentences dropped after the substitution review (rq3.review) are labelled
-like the rest and marked in the ``dropped`` column, but left out of every
-count.
+Sentences dropped after either review (rq3.review) are labelled like the
+rest and marked in the ``dropped`` column, but left out of every count.
 
 Writes results/rq3/translation_labels.csv (one row per translation),
 results/rq3/flip_rates.csv and results/rq3/repairs.csv, and prints the tables.
@@ -43,7 +43,7 @@ from neighbor.data import load_sentences
 from neighbor.lexicon import contains, tokenize, tokenize_spans
 from rq3 import LANGUAGES
 from rq3.flips import PRIMARY, ROBUSTNESS, flipped
-from rq3.review import REVIEW, dropped
+from rq3.review import REVIEW, SENTIMENT_REVIEW, dropped, not_sentiment, word_key
 from rq3.sample import clean_matches, find_candidates
 
 TRANSLATIONS = Path("results/rq3/translations.csv")
@@ -123,10 +123,12 @@ def main() -> None:
         reference = {row["id"]: row["predicted"] for row in csv.DictReader(f)}
 
     sentences = load_sentences()
+    no_sentiment = not_sentiment()
     words = defaultdict(list)
     for language in LANGUAGES:
         for m in clean_matches(language, sentences):
-            words[language, str(m.sentence.id)].append(m)
+            if word_key(m) not in no_sentiment:
+                words[language, str(m.sentence.id)].append(m)
 
     excluded = dropped()
     classifier = SentimentClassifier(device=args.device)
@@ -159,7 +161,7 @@ def main() -> None:
 
     kept = [r for r in rows if not r["dropped"]]
     left_out = {(r["language"], r["id"]) for r in rows if r["dropped"]}
-    print(f"Left out {len(left_out)} sentences dropped after review ({REVIEW.name})\n")
+    print(f"Left out {len(left_out)} sentences dropped after review ({REVIEW.name}, {SENTIMENT_REVIEW.name})\n")
     groups = {language: [r for r in kept if r["language"] == language] for language in LANGUAGES}
     groups[POOLED] = kept
     _write_flip_rates(args.out / "flip_rates.csv", groups)

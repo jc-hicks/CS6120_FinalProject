@@ -5,45 +5,45 @@ reference-conditioned,all sentences,ngaju,820,180,0.7405,0.6917,0.0524,0.0001
 reference-conditioned,all sentences,toba_batak,845,115,0.8063,0.8076,0.0114,0.3692
 reference-conditioned,all sentences,buginese,845,303,0.8702,0.8389,0.0314,0.0001
 reference-conditioned,all sentences,all,4201,751,,,0.0322,0.0001
-reference-conditioned,outside the clean sample,minangkabau,734,60,0.3937,0.3763,0.0071,0.7302
-reference-conditioned,outside the clean sample,balinese,691,72,0.6866,0.6288,0.0605,0.0022
-reference-conditioned,outside the clean sample,ngaju,656,156,0.7371,0.6825,0.0570,0.0001
-reference-conditioned,outside the clean sample,toba_batak,660,96,0.8082,0.8005,0.0206,0.1536
-reference-conditioned,outside the clean sample,buginese,695,245,0.8668,0.8340,0.0320,0.0002
-reference-conditioned,outside the clean sample,all,3436,629,,,0.0371,0.0001
+reference-conditioned,outside the clean sample,minangkabau,753,62,0.3888,0.3773,0.0003,0.9884
+reference-conditioned,outside the clean sample,balinese,703,73,0.6858,0.6297,0.0590,0.0029
+reference-conditioned,outside the clean sample,ngaju,660,157,0.7361,0.6823,0.0558,0.0002
+reference-conditioned,outside the clean sample,toba_batak,680,98,0.8077,0.8011,0.0189,0.1845
+reference-conditioned,outside the clean sample,buginese,712,251,0.8676,0.8343,0.0323,0.0002
+reference-conditioned,outside the clean sample,all,3508,641,,,0.0355,0.0001
 reference-label,all sentences,minangkabau,984,110,0.3859,0.3803,0.0027,0.8651
 reference-label,all sentences,balinese,983,140,0.6716,0.6312,0.0457,0.0020
 reference-label,all sentences,ngaju,952,237,0.7378,0.6907,0.0519,0.0001
 reference-label,all sentences,toba_batak,983,177,0.7864,0.8017,0.0023,0.8312
 reference-label,all sentences,buginese,983,382,0.8630,0.8382,0.0285,0.0002
 reference-label,all sentences,all,4885,1046,,,0.0282,0.0001
-reference-label,outside the clean sample,minangkabau,859,100,0.3886,0.3720,0.0116,0.4807
-reference-label,outside the clean sample,balinese,808,115,0.6672,0.6223,0.0521,0.0020
-reference-label,outside the clean sample,ngaju,775,206,0.7325,0.6819,0.0540,0.0001
-reference-label,outside the clean sample,toba_batak,769,143,0.7828,0.7935,0.0074,0.5634
-reference-label,outside the clean sample,buginese,822,318,0.8578,0.8331,0.0275,0.0013
-reference-label,outside the clean sample,all,4033,882,,,0.0316,0.0001
+reference-label,outside the clean sample,minangkabau,883,106,0.3841,0.3729,0.0066,0.6854
+reference-label,outside the clean sample,balinese,826,119,0.6651,0.6237,0.0476,0.0034
+reference-label,outside the clean sample,ngaju,780,207,0.7317,0.6818,0.0530,0.0001
+reference-label,outside the clean sample,toba_batak,797,146,0.7825,0.7946,0.0038,0.7589
+reference-label,outside the clean sample,buginese,843,326,0.8590,0.8335,0.0282,0.0005
+reference-label,outside the clean sample,all,4129,904,,,0.0294,0.0001
 reference-conditioned,"all sentences, length held fixed",minangkabau,846,65,0.3898,0.3848,-0.0081,0.6900
 reference-conditioned,"all sentences, length held fixed",balinese,845,88,0.6905,0.6366,0.0527,0.0029
 reference-conditioned,"all sentences, length held fixed",ngaju,820,180,0.7405,0.6917,0.0529,0.0002
 reference-conditioned,"all sentences, length held fixed",toba_batak,845,115,0.8063,0.8076,0.0109,0.3973
 reference-conditioned,"all sentences, length held fixed",buginese,845,303,0.8702,0.8389,0.0297,0.0002
 reference-conditioned,"all sentences, length held fixed",all,4201,751,,,0.0311,0.0001
-reference-conditioned,"outside the clean sample, length held fixed",minangkabau,734,60,0.3937,0.3763,0.0040,0.8512
-reference-conditioned,"outside the clean sample, length held fixed",balinese,691,72,0.6866,0.6288,0.0588,0.0032
-reference-conditioned,"outside the clean sample, length held fixed",ngaju,656,156,0.7371,0.6825,0.0568,0.0001
-reference-conditioned,"outside the clean sample, length held fixed",toba_batak,660,96,0.8082,0.8005,0.0198,0.1779
-reference-conditioned,"outside the clean sample, length held fixed",buginese,695,245,0.8668,0.8340,0.0306,0.0006
-reference-conditioned,"outside the clean sample, length held fixed",all,3436,629,,,0.0359,0.0001
+reference-conditioned,"outside the clean sample, length held fixed",minangkabau,753,62,0.3888,0.3773,-0.0025,0.9061
+reference-conditioned,"outside the clean sample, length held fixed",balinese,703,73,0.6858,0.6297,0.0568,0.0041
+reference-conditioned,"outside the clean sample, length held fixed",ngaju,660,157,0.7361,0.6823,0.0554,0.0003
+reference-conditioned,"outside the clean sample, length held fixed",toba_batak,680,98,0.8077,0.8011,0.0187,0.2009
+reference-conditioned,"outside the clean sample, length held fixed",buginese,712,251,0.8676,0.8343,0.0306,0.0007
+reference-conditioned,"outside the clean sample, length held fixed",all,3508,641,,,0.0341,0.0001
 reference-label,"all sentences, length held fixed",minangkabau,984,110,0.3859,0.3803,0.0005,0.9744
 reference-label,"all sentences, length held fixed",balinese,983,140,0.6716,0.6312,0.0429,0.0025
 reference-label,"all sentences, length held fixed",ngaju,952,237,0.7378,0.6907,0.0513,0.0001
 reference-label,"all sentences, length held fixed",toba_batak,983,177,0.7864,0.8017,0.0033,0.7661
 reference-label,"all sentences, length held fixed",buginese,983,382,0.8630,0.8382,0.0262,0.0005
 reference-label,"all sentences, length held fixed",all,4885,1046,,,0.0268,0.0001
-reference-label,"outside the clean sample, length held fixed",minangkabau,859,100,0.3886,0.3720,0.0098,0.5601
-reference-label,"outside the clean sample, length held fixed",balinese,808,115,0.6672,0.6223,0.0493,0.0024
-reference-label,"outside the clean sample, length held fixed",ngaju,775,206,0.7325,0.6819,0.0532,0.0001
-reference-label,"outside the clean sample, length held fixed",toba_batak,769,143,0.7828,0.7935,0.0085,0.5117
-reference-label,"outside the clean sample, length held fixed",buginese,822,318,0.8578,0.8331,0.0252,0.0023
-reference-label,"outside the clean sample, length held fixed",all,4033,882,,,0.0302,0.0001
+reference-label,"outside the clean sample, length held fixed",minangkabau,883,106,0.3841,0.3729,0.0041,0.7997
+reference-label,"outside the clean sample, length held fixed",balinese,826,119,0.6651,0.6237,0.0443,0.0057
+reference-label,"outside the clean sample, length held fixed",ngaju,780,207,0.7317,0.6818,0.0521,0.0001
+reference-label,"outside the clean sample, length held fixed",toba_batak,797,146,0.7825,0.7946,0.0062,0.6290
+reference-label,"outside the clean sample, length held fixed",buginese,843,326,0.8590,0.8335,0.0259,0.0012
+reference-label,"outside the clean sample, length held fixed",all,4129,904,,,0.0280,0.0001

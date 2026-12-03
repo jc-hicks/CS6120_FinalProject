@@ -1,19 +1,19 @@
 definition,group,sentences,original flips,repaired indonesian,repaired english,only indonesian repairs,only english repairs,mcnemar p,broken indonesian,broken english
-reference-conditioned,minangkabau,112,5,1,3,0,2,0.5000,2,1
-reference-conditioned,balinese,153,16,8,5,3,0,0.2500,2,4
-reference-conditioned,ngaju,162,23,13,11,3,1,0.6250,5,7
-reference-conditioned,toba_batak,184,19,10,11,1,2,1.0000,3,7
-reference-conditioned,buginese,148,57,25,26,9,10,1.0000,7,6
-reference-conditioned,all,759,120,57,56,16,15,1.0000,19,25
-reference-conditioned,all negative,319,68,36,28,13,5,0.0963,11,18
-reference-conditioned,all neutral,36,10,0,0,0,0,1.0000,5,5
-reference-conditioned,all positive,404,42,21,28,3,10,0.0923,3,2
-reference-label,minangkabau,125,10,2,3,1,2,1.0000,3,1
-reference-label,balinese,174,25,10,9,3,2,1.0000,2,4
-reference-label,ngaju,174,30,16,14,3,1,0.6250,6,7
-reference-label,toba_batak,211,33,16,16,2,2,1.0000,3,7
-reference-label,buginese,159,63,27,28,9,10,1.0000,8,8
-reference-label,all,843,161,71,70,18,17,1.0000,22,27
-reference-label,all negative,349,83,42,33,14,5,0.0636,13,19
-reference-label,all neutral,76,28,6,7,1,2,1.0000,6,5
-reference-label,all positive,418,50,23,30,3,10,0.0923,3,3
+reference-conditioned,minangkabau,93,3,1,2,0,1,1.0000,1,1
+reference-conditioned,balinese,141,15,8,5,3,0,0.2500,1,3
+reference-conditioned,ngaju,157,21,13,11,3,1,0.6250,5,7
+reference-conditioned,toba_batak,163,16,10,10,1,1,1.0000,2,5
+reference-conditioned,buginese,131,51,24,24,9,9,1.0000,5,3
+reference-conditioned,all,685,106,56,52,16,12,0.5716,14,19
+reference-conditioned,all negative,284,62,35,26,13,4,0.0490,9,16
+reference-conditioned,all neutral,9,6,0,0,0,0,1.0000,2,1
+reference-conditioned,all positive,392,38,21,26,3,8,0.2266,3,2
+reference-label,minangkabau,101,4,1,2,0,1,1.0000,2,1
+reference-label,balinese,156,21,9,8,3,2,1.0000,1,3
+reference-label,ngaju,168,28,16,14,3,1,0.6250,6,7
+reference-label,toba_batak,182,29,15,14,2,1,1.0000,2,5
+reference-label,buginese,138,55,26,26,9,9,1.0000,6,5
+reference-label,all,745,137,67,64,17,14,0.7201,17,21
+reference-label,all negative,308,72,39,29,14,4,0.0309,11,17
+reference-label,all neutral,32,19,5,7,0,2,0.5000,3,1
+reference-label,all positive,405,46,23,28,3,8,0.2266,3,3

@@ -23,11 +23,13 @@ Samples, each under both flip definitions (rq3.flips):
 
 - the clean sample: every sentence counted, and the sentences whose clean
   words all reached the translation (``carried`` in rq3.analyze), so a flip
-  there did not come from a lost lexicon word. Sentences dropped after the
-  substitution review (rq3.review) are left out. Reads
+  there did not come from a lost lexicon word. Sentences dropped after either
+  review (rq3.review) are left out. Reads
   results/rq3/translation_labels.csv and writes results/rq3/local_only.csv.
 - with --all-sentences: every sentence, and the sentences outside the clean
-  sample, which the lexicon checks never see. Labels the translations in
+  sample, which the lexicon checks never see. Sentences dropped in the
+  sentiment-word review count as outside, since none of their clean words
+  carries sentiment. Labels the translations in
   results/original_translations.csv with the classifier, reusing the labels
   in translation_labels.csv for the clean sample, and writes them to
   results/rq3/all_sentences_labels.csv and the comparison to
@@ -49,6 +51,7 @@ from neighbor.data import load_sentences
 from neighbor.words import GROUPS, LOCAL_ONLY, label_sentence
 from rq3 import LANGUAGES
 from rq3.flips import PRIMARY, ROBUSTNESS, flipped
+from rq3.review import sentiment_drops
 
 CLEAN_LABELS = Path("results/rq3/translation_labels.csv")
 ALL_TRANSLATIONS = Path("results/original_translations.csv")
@@ -193,7 +196,7 @@ def label_all_sentences(translations: Path, clean_labels: Path, device: str | No
     with open(REFERENCES, newline="") as f:
         reference = {r["id"]: r["predicted"] for r in csv.DictReader(f)}
     with open(VARIANTS, newline="") as f:
-        clean = {(r["language"], r["id"]) for r in csv.DictReader(f)}
+        clean = {(r["language"], r["id"]) for r in csv.DictReader(f)} - sentiment_drops()
     with open(translations, newline="") as f:
         rows = list(csv.DictReader(f))
 
@@ -242,7 +245,7 @@ def main() -> None:
         _write(ALL_LABELS, rows)
         samples, out = ALL_SAMPLES, args.out or ALL_OUT
     else:
-        # Sentences dropped after the substitution review (rq3.review) are left out.
+        # Sentences dropped after either review (rq3.review) are left out.
         with open(CLEAN_LABELS, newline="") as f:
             rows = [r for r in csv.DictReader(f) if r["condition"] == "original" and r.get("dropped") != "1"]
         samples, out = CLEAN_SAMPLES, args.out or OUT
