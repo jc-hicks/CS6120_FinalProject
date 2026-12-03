@@ -114,6 +114,29 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual((r["broken indonesian"], r.get("broken english", 0)), (1, 0))
 
 
+class ReviewTests(unittest.TestCase):
+    def test_dropped_sentences(self):
+        from rq3.review import dropped
+
+        result = dropped()
+        self.assertEqual(len(result), 9)
+        self.assertIn(("ngaju", "58"), result)   # "kinda" for words meaning "good"
+        self.assertNotIn(("ngaju", "284"), result)   # "horrible": keep, check
+
+    def test_review_covers_every_flagged_sentence(self):
+        if not HAS_VADER:
+            self.skipTest("needs vaderSentiment")
+        from rq3.review import REVIEW
+        from rq3.sample import clean_matches
+
+        with open(REVIEW, newline="") as f:
+            reviewed = {(r["language"], int(r["id"])) for r in csv.DictReader(f)}
+        rows = load_sentences()
+        flagged = {(language, m.sentence.id) for language in LANGUAGES
+                   for m in clean_matches(language, rows) if m.flags}
+        self.assertLessEqual(flagged, reviewed)
+
+
 class LocalOnlyTests(unittest.TestCase):
     def test_share_leaves_out_numbers(self):
         from rq3.local_only import local_only_share

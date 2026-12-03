@@ -5,9 +5,9 @@ the local-only sentiment words, and does replacing them with their Indonesian
 equivalents repair more flips than replacing them with English ones?
 
 **Answer.** These words do cause many flips, but the hypothesis is not
-supported. Both substitutions cut the flip rate, from 15.9% to 10.8%
-(Indonesian) and 12.0% (English). Of the 122 original flips, the Indonesian
-substitutes repair 58 and the English ones 56 (exact McNemar p = 0.86). The
+supported. Both substitutions cut the flip rate, from 15.8% to 10.8%
+(Indonesian) and 11.7% (English). Of the 120 original flips, the Indonesian
+substitutes repair 57 and the English ones 56 (exact McNemar p = 1.0). The
 model gets no more out of the Indonesian word than out of the English one.
 Beyond the lexicon, flips also go with local-only words in general. Across
 every sentence of the five languages, flipped sentences have slightly more
@@ -23,7 +23,8 @@ section of the [main README](../../README.md).
   to Indonesian first).
 - **Sentences:** 852 NusaX sentences, from all splits, that contain at least one
   clean word. A clean word is a local-only sentiment word that can be aligned
-  to the Indonesian and English parallel text.
+  to the Indonesian and English parallel text. After a review of the
+  substitutions by hand, 9 were dropped (see Caveats), leaving 843.
 - **Versions:** three per sentence. The original, one with every clean word
   replaced by its Indonesian equivalent, and one with them replaced by their
   English equivalents.
@@ -31,9 +32,9 @@ section of the [main README](../../README.md).
 - **Labelling:** `cardiffnlp/twitter-roberta-base-sentiment-latest`, which
   scores 0.864 accuracy on NusaX's English test references.
 - **Flips (primary definition):** a sentence counts only if the classifier labels
-  its human English reference correctly. That holds for 765 of the 852. A
+  its human English reference correctly. That holds for 759 of the 843. A
   translation flips when its label differs from the gold label. The robustness
-  check counts all 852 sentences and compares each translation's label with
+  check counts all 843 sentences and compares each translation's label with
   the reference's.
 
 ## Flip rates
@@ -43,19 +44,19 @@ Primary definition, flips out of the sentences counted:
 | Language    | Sentences | Original     | Indonesian  | English     |
 |-------------|----------:|-------------:|------------:|------------:|
 | Minangkabau |       112 |   4.5% (5)   |   5.4% (6)  |   2.7% (3)  |
-| Balinese    |       154 |  10.4% (16)  |   6.5% (10) |  10.4% (16) |
-| Ngaju       |       164 |  14.6% (24)  |   9.8% (16) |  12.2% (20) |
-| Toba Batak  |       185 |  10.3% (19)  |   6.5% (12) |   8.1% (15) |
-| Buginese    |       150 |  38.7% (58)  |  26.0% (39) |  25.3% (38) |
-| **All**     |   **765** | **15.9% (122)** | **10.8% (83)** | **12.0% (92)** |
+| Balinese    |       153 |  10.5% (16)  |   6.5% (10) |   9.8% (15) |
+| Ngaju       |       162 |  14.2% (23)  |   9.3% (15) |  11.7% (19) |
+| Toba Batak  |       184 |  10.3% (19)  |   6.5% (12) |   8.2% (15) |
+| Buginese    |       148 |  38.5% (57)  |  26.4% (39) |  25.0% (37) |
+| **All**     |   **759** | **15.8% (120)** | **10.8% (82)** | **11.7% (89)** |
 
 Both substitutions lower the pooled flip rate, compared with the original
 (exact McNemar on the same sentences):
 
-- **Indonesian:** repairs 58 flips and breaks 19 sentences (p < 0.0001).
-- **English:** repairs 56 and breaks 26 (p = 0.001).
+- **Indonesian:** repairs 57 flips and breaks 19 sentences (p < 0.001).
+- **English:** repairs 56 and breaks 25 (p < 0.001).
 
-The robustness definition gives 19.2%, 13.6% and 14.2% over all 852 sentences.
+The robustness definition gives 19.1%, 13.3% and 14.0% over all 843 sentences.
 
 Buginese, the language furthest from Indonesian, flips most often by far.
 Minangkabau, the closest, flips so rarely that it adds little to the
@@ -63,7 +64,7 @@ comparison.
 
 ## Indonesian against English
 
-The test compares the two substitutions on the 122 sentences whose original
+The test compares the two substitutions on the 120 sentences whose original
 translation flipped. It uses only the sentences that exactly one substitution
 repairs.
 
@@ -71,24 +72,24 @@ repairs.
 |-------------|---------------:|-----------------:|-----------------:|----------:|----------:|----------:|
 | Minangkabau |              5 |                1 |                3 |         0 |         2 |      0.50 |
 | Balinese    |             16 |                8 |                5 |         3 |         0 |      0.25 |
-| Ngaju       |             24 |               13 |               11 |         3 |         1 |      0.63 |
+| Ngaju       |             23 |               13 |               11 |         3 |         1 |      0.63 |
 | Toba Batak  |             19 |               10 |               11 |         1 |         2 |      1.00 |
-| Buginese    |             58 |               26 |               26 |        10 |        10 |      1.00 |
-| **All**     |        **122** |           **58** |           **56** |    **17** |    **15** |  **0.86** |
-| Negative    |             69 |               36 |               28 |        13 |         5 |     0.096 |
-| Neutral     |             11 |                1 |                0 |         1 |         0 |      1.00 |
+| Buginese    |             57 |               25 |               26 |         9 |        10 |      1.00 |
+| **All**     |        **120** |           **57** |           **56** |    **16** |    **15** |  **1.00** |
+| Negative    |             68 |               36 |               28 |        13 |         5 |     0.096 |
+| Neutral     |             10 |                0 |                0 |         0 |         0 |      1.00 |
 | Positive    |             42 |               21 |               28 |         3 |        10 |     0.092 |
 
-- **Repair rates:** 47.5% for Indonesian, 45.9% for English. The difference is
-  +1.6 points, with a 95% confidence interval of −7.4 to +10.7. So the data
-  rule out a large Indonesian advantage but not a small one. Only 32 sentences
+- **Repair rates:** 47.5% for Indonesian, 46.7% for English. The difference is
+  +0.8 points, with a 95% confidence interval of −8.3 to +9.9. So the data
+  rule out a large Indonesian advantage but not a small one. Only 31 sentences
   are repaired by exactly one substitution.
-- **Robustness definition:** 72 repairs for Indonesian and 71 for English out
-  of 164. Exactly one substitution repairs 19 and 18 sentences (p = 1.0).
-- **All 765 sentences:** the two substituted versions disagree on 53 sentences.
-  22 flip only with the Indonesian substitute and 31 only with the English one
-  (p = 0.27). Counting new flips, the Indonesian substitutes break 19 sentences
-  that translated correctly and the English ones 26.
+- **Robustness definition:** 71 repairs for Indonesian and 70 for English out
+  of 161. Exactly one substitution repairs 18 and 17 sentences (p = 1.0).
+- **All 759 sentences:** the two substituted versions disagree on 51 sentences.
+  22 flip only with the Indonesian substitute and 29 only with the English one
+  (p = 0.40). Counting new flips, the Indonesian substitutes break 19 sentences
+  that translated correctly and the English ones 25.
 - **By label:** Indonesian repairs more negative flips (13 against 5) and
   English more positive ones (10 against 3). Each is p ≈ 0.09, one of nine
   subgroup tests, so treat this as a lead to check, not a finding.
@@ -106,15 +107,15 @@ Primary definition, original translations:
 | Language    | Flipped when lost | Flipped when carried | Fisher p |
 |-------------|------------------:|---------------------:|---------:|
 | Minangkabau |    5/44 (11.4%)   |     0/68 (0.0%)      |    0.008 |
-| Balinese    |   11/46 (23.9%)   |     5/108 (4.6%)     |   0.0008 |
-| Ngaju       |   19/96 (19.8%)   |     5/68 (7.4%)      |    0.042 |
-| Toba Batak  |   12/89 (13.5%)   |     7/96 (7.3%)      |     0.23 |
-| Buginese    |  48/120 (40.0%)   |    10/30 (33.3%)     |     0.54 |
-| **All**     | **95/395 (24.1%)** | **27/370 (7.3%)**   | **1.2 × 10⁻¹⁰** |
+| Balinese    |   11/46 (23.9%)   |     5/107 (4.7%)     |   0.0009 |
+| Ngaju       |   18/94 (19.1%)   |     5/68 (7.4%)      |    0.040 |
+| Toba Batak  |   12/89 (13.5%)   |     7/95 (7.4%)      |     0.23 |
+| Buginese    |  48/119 (40.3%)   |     9/29 (31.0%)     |     0.40 |
+| **All**     | **94/392 (24.0%)** | **26/367 (7.1%)**   | **8.2 × 10⁻¹¹** |
 
 - **Pattern:** losing a sentiment word goes with flipping in all five
   languages. The difference is significant in Minangkabau, Balinese and Ngaju.
-- **Buginese:** the model loses a clean word in 120 of 150 sentences. Its flips
+- **Buginese:** the model loses a clean word in 119 of 148 sentences. Its flips
   run high even when every word is carried.
 
 ## Local-only words in general
@@ -137,7 +138,8 @@ p < 0.001.
 
 The main sample is every sentence of the five languages, except the five
 prompt examples, translated in its original form. The primary definition
-counts 4,201 of them.
+counts 4,201 of them. This sample uses only original translations, so it keeps
+the 9 sentences dropped after the substitution review.
 
 | Language    | Flips   | Flipped | Not flipped | Difference |      p |
 |-------------|--------:|--------:|------------:|-----------:|-------:|
@@ -167,12 +169,12 @@ weighting each stratum by its counts of flipped and unflipped sentences.
   the clean sample (both p < 0.001).
 - **Most flips are out of the substitutions' reach.** 629 of the 751 flips are
   in sentences with no clean word, which the substitution experiment cannot
-  test. Their flip rate is 18.3%, against 15.9% in the clean sample.
-- **No link within the clean sample** (+1.1 points, p = 0.36), nor among the
+  test. Their flip rate is 18.3%, against 15.9% in sentences with one.
+- **No link within the clean sample** (+1.0 points, p = 0.42), nor among the
   sentences whose clean words were all carried (−3.0 points, p = 0.29). There,
   every sentence has a local-only sentiment word. Whether that word survives
-  translation matters far more than the rest of the sentence (24.1% against
-  7.3%, previous section).
+  translation matters far more than the rest of the sentence (24.0% against
+  7.1%, previous section).
 - **Reading.** Sentiment errors do concentrate in sentences with more
   local-only words, beyond the words the lexicon covers, but the difference is
   small. The test cannot say whether the cause is local-only *sentiment* words
@@ -182,17 +184,28 @@ weighting each stratum by its counts of flipped and unflipped sentences.
 
 ## Caveats
 
+- **Reviewed substitutions:** every sentence with a flagged substitution (112)
+  was reviewed by hand, along with every substitute matched through an affix.
+  - **Dropped (9):** a substitute was not an equivalent of its local word,
+    such as English "kinda" matched as an affixed form of "kind" (4
+    sentences), or the clean word carried no sentiment in that sentence.
+  - **Kept with a note (8):** these have weaker substitutes, such as
+    "horrible" for "bad", where the English word is stronger.
+  - **Effect:** the drops change the comparison from 58 against 56 repairs to
+    57 against 56.
+  - **Record:** decisions and reasons are in
+    [substitution_review.csv](substitution_review.csv).
+- **Non-sentiment clean words:** the polarity rule lets through a few words
+  that carry no sentiment in context, such as *hal* ('thing') in Buginese
+  sentence 477. These have not been checked systematically.
 - **Untranslated words:** a translation could leave a clean word untranslated,
-  which an English classifier cannot read. This happened in 2 of 852 original
+  which an English classifier cannot read. This happened in 2 of 843 original
   translations and none of the Indonesian ones. So the Indonesian substitutes
   are not flipping because the model copies them into the output.
-- **Hit the token limit:** 47 of the 2,556 translations reached the 256-token
-  limit without ending the line, 37 of them Buginese. Among the original
-  translations of every sentence, 77 of 4,885 did, 64 of them Buginese. They
-  are kept and labelled as generated.
-- **Unreviewed substitutions:** 13% of sentences have a substitution flagged
-  for review in [substitutions.csv](substitutions.csv). They are included, and
-  the flags have not yet been reviewed.
+- **Hit the token limit:** 46 of the 2,529 translations analysed reached the
+  256-token limit without ending the line, 37 of them Buginese. Among the
+  original translations of every sentence, 77 of 4,885 did, 64 of them
+  Buginese. They are kept and labelled as generated.
 - **Fixed setup:** one shot set (seed 6120), one translation model and one
   classifier. The result has not been tested against a different choice of
   any of them.
@@ -203,6 +216,10 @@ weighting each stratum by its counts of flipped and unflipped sentences.
   and writes [translation_labels.csv](translation_labels.csv),
   [flip_rates.csv](flip_rates.csv) and [repairs.csv](repairs.csv). Every table
   and count above comes from those files, except in the local-only section.
+  - Sentences dropped in the review (`rq3.review` reads
+    substitution_review.csv) are labelled like the others and marked in
+    translation_labels.csv's `dropped` column. They are left out of every
+    count.
 - **Local-only words, clean sample:** `python3 -m rq3.local_only` reads
   translation_labels.csv and writes [local_only.csv](local_only.csv).
 - **Local-only words, every sentence:**
@@ -216,9 +233,9 @@ weighting each stratum by its counts of flipped and unflipped sentences.
   - Both comparisons use both flip definitions, 10,000 permutations and a
     fixed seed.
 - **Statistics not written by the script:** the confidence interval, the
-  comparison over all 765 sentences, the per-language Fisher tests and the
+  comparison over all 759 sentences, the per-language Fisher tests and the
   McNemar tests against the original. All are computed from
-  translation_labels.csv:
+  translation_labels.csv, leaving out dropped sentences:
   - the confidence interval is a Wald interval for a difference of paired
     proportions;
   - the Fisher tests are two-sided exact tests;

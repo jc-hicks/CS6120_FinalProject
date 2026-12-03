@@ -1,25 +1,25 @@
 definition,sample,language,sentences,flips,share flipped,share not flipped,difference,p
 reference-conditioned,all counted,minangkabau,112,5,0.3435,0.4379,-0.0950,0.1005
-reference-conditioned,all counted,balinese,154,16,0.7083,0.6713,0.0165,0.6732
-reference-conditioned,all counted,ngaju,164,24,0.7624,0.7247,0.0386,0.2089
-reference-conditioned,all counted,toba_batak,185,19,0.7971,0.8318,-0.0285,0.2931
-reference-conditioned,all counted,buginese,150,58,0.8847,0.8628,0.0275,0.0420
-reference-conditioned,all counted,all,765,122,,,0.0108,0.3596
+reference-conditioned,all counted,balinese,153,16,0.7083,0.6709,0.0170,0.6755
+reference-conditioned,all counted,ngaju,162,23,0.7580,0.7248,0.0350,0.2557
+reference-conditioned,all counted,toba_batak,184,19,0.7971,0.8316,-0.0284,0.2995
+reference-conditioned,all counted,buginese,148,57,0.8869,0.8636,0.0270,0.0499
+reference-conditioned,all counted,all,759,120,,,0.0097,0.4162
 reference-conditioned,clean words carried,minangkabau,68,0,,0.4456,,
-reference-conditioned,clean words carried,balinese,108,5,0.6573,0.6696,-0.0306,0.6949
+reference-conditioned,clean words carried,balinese,107,5,0.6573,0.6690,-0.0298,0.7067
 reference-conditioned,clean words carried,ngaju,68,5,0.6801,0.7225,-0.0289,0.6984
-reference-conditioned,clean words carried,toba_batak,96,7,0.7526,0.8349,-0.0569,0.3071
-reference-conditioned,clean words carried,buginese,30,10,0.8491,0.8629,-0.0035,0.9211
-reference-conditioned,clean words carried,all,370,27,,,-0.0304,0.2905
+reference-conditioned,clean words carried,toba_batak,95,7,0.7526,0.8345,-0.0566,0.3096
+reference-conditioned,clean words carried,buginese,29,9,0.8588,0.8629,-0.0035,0.9211
+reference-conditioned,clean words carried,all,367,26,,,-0.0301,0.2905
 reference-label,all counted,minangkabau,125,10,0.3586,0.4355,-0.0592,0.1672
-reference-label,all counted,balinese,175,25,0.6919,0.6726,0.0058,0.8434
-reference-label,all counted,ngaju,177,31,0.7734,0.7248,0.0475,0.0706
-reference-label,all counted,toba_batak,214,34,0.8018,0.8299,-0.0186,0.3500
-reference-label,all counted,buginese,161,64,0.8887,0.8648,0.0299,0.0261
-reference-label,all counted,all,852,164,,,0.0109,0.2843
+reference-label,all counted,balinese,174,25,0.6919,0.6723,0.0062,0.8406
+reference-label,all counted,ngaju,174,30,0.7704,0.7248,0.0449,0.0956
+reference-label,all counted,toba_batak,211,33,0.8017,0.8300,-0.0182,0.3645
+reference-label,all counted,buginese,159,63,0.8907,0.8656,0.0300,0.0253
+reference-label,all counted,all,843,161,,,0.0105,0.3025
 reference-label,clean words carried,minangkabau,77,5,0.3738,0.4459,-0.0425,0.4988
-reference-label,clean words carried,balinese,125,13,0.6602,0.6717,-0.0196,0.6445
+reference-label,clean words carried,balinese,124,13,0.6602,0.6713,-0.0190,0.6537
 reference-label,clean words carried,ngaju,72,8,0.7111,0.7212,0.0000,0.9999
-reference-label,clean words carried,toba_batak,112,15,0.7780,0.8344,-0.0394,0.2077
-reference-label,clean words carried,buginese,32,10,0.8491,0.8601,-0.0050,0.8693
-reference-label,clean words carried,all,418,51,,,-0.0231,0.2224
+reference-label,clean words carried,toba_batak,110,14,0.7761,0.8340,-0.0392,0.2409
+reference-label,clean words carried,buginese,31,9,0.8588,0.8601,-0.0005,0.9865
+reference-label,clean words carried,all,414,49,,,-0.0218,0.2505

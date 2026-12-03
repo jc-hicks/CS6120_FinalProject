@@ -23,7 +23,8 @@ Samples, each under both flip definitions (rq3.flips):
 
 - the clean sample: every sentence counted, and the sentences whose clean
   words all reached the translation (``carried`` in rq3.analyze), so a flip
-  there did not come from a lost lexicon word. Reads
+  there did not come from a lost lexicon word. Sentences dropped after the
+  substitution review (rq3.review) are left out. Reads
   results/rq3/translation_labels.csv and writes results/rq3/local_only.csv.
 - with --all-sentences: every sentence, and the sentences outside the clean
   sample, which the lexicon checks never see. Labels the translations in
@@ -241,8 +242,9 @@ def main() -> None:
         _write(ALL_LABELS, rows)
         samples, out = ALL_SAMPLES, args.out or ALL_OUT
     else:
+        # Sentences dropped after the substitution review (rq3.review) are left out.
         with open(CLEAN_LABELS, newline="") as f:
-            rows = [r for r in csv.DictReader(f) if r["condition"] == "original"]
+            rows = [r for r in csv.DictReader(f) if r["condition"] == "original" and r.get("dropped") != "1"]
         samples, out = CLEAN_SAMPLES, args.out or OUT
 
     sentences = {row.id: row for row in load_sentences()}

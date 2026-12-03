@@ -96,6 +96,14 @@ writes:
   replaced word. `flags` marks substitutes that may belong to another word of
   the sentence (13% of sentences), for review.
 
+Those sentences, and every substitute matched through an affix, were reviewed
+by hand.
+[results/rq3/substitution_review.csv](results/rq3/substitution_review.csv)
+records the decision and reason for each. `rq3.review` reads it, and the
+analyses leave out the 9 sentences marked "drop", where a substitute is not an
+equivalent of its local word. An example is English "kinda", matched as an
+affixed form of "kind".
+
 `rq3.sample` holds the clean-sample rules moved from
 [eda_rq3.ipynb](eda_rq3.ipynb), including the `NOT_SENTIMENT` exclusion list,
 and reproduces the notebook's counts.

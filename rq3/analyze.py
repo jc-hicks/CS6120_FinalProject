@@ -22,6 +22,10 @@ Two word-level checks use the clean words of each sentence:
   An English classifier cannot read a copied word, so these are counted apart
   from flips.
 
+Sentences dropped after the substitution review (rq3.review) are labelled
+like the rest and marked in the ``dropped`` column, but left out of every
+count.
+
 Writes results/rq3/translation_labels.csv (one row per translation),
 results/rq3/flip_rates.csv and results/rq3/repairs.csv, and prints the tables.
 """
@@ -39,6 +43,7 @@ from neighbor.data import load_sentences
 from neighbor.lexicon import contains, tokenize, tokenize_spans
 from rq3 import LANGUAGES
 from rq3.flips import PRIMARY, ROBUSTNESS, flipped
+from rq3.review import REVIEW, dropped
 from rq3.sample import clean_matches, find_candidates
 
 TRANSLATIONS = Path("results/rq3/translations.csv")
@@ -123,7 +128,10 @@ def main() -> None:
         for m in clean_matches(language, sentences):
             words[language, str(m.sentence.id)].append(m)
 
+    excluded = dropped()
     classifier = SentimentClassifier(device=args.device)
+    # Every translation is labelled, dropped or not, so the batches (and the
+    # labels) are the same as without the review.
     probs = classifier.probabilities([row["translation"] for row in translations])
     rows = []
     for row, p in zip(translations, probs):
@@ -136,6 +144,7 @@ def main() -> None:
             **{f"p_{l}": f"{p[l]:.4f}" for l in LABELS},
             "carried": int(carried(ws, row["translation"])),
             "copied": int(copied(ws, row["translation"], row["condition"])),
+            "dropped": int((row["language"], row["id"]) in excluded),
         }
         for definition in DEFINITIONS:
             f_ = flipped(row["label"], reference[row["id"]], label, definition)
@@ -148,11 +157,14 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(rows)
 
-    groups = {language: [r for r in rows if r["language"] == language] for language in LANGUAGES}
-    groups[POOLED] = rows
+    kept = [r for r in rows if not r["dropped"]]
+    left_out = {(r["language"], r["id"]) for r in rows if r["dropped"]}
+    print(f"Left out {len(left_out)} sentences dropped after review ({REVIEW.name})\n")
+    groups = {language: [r for r in kept if r["language"] == language] for language in LANGUAGES}
+    groups[POOLED] = kept
     _write_flip_rates(args.out / "flip_rates.csv", groups)
-    _write_repairs(args.out / "repairs.csv", groups, rows)
-    _print_word_checks(rows)
+    _write_repairs(args.out / "repairs.csv", groups, kept)
+    _print_word_checks(kept)
 
 
 def _write_flip_rates(path: Path, groups: dict) -> None:
