@@ -138,6 +138,21 @@ class LocalOnlyTests(unittest.TestCase):
         self.assertAlmostEqual(p, 0.1, delta=0.02)
         self.assertEqual(stratified_permutation([([0.5] * 4, [1, 0, 1, 0])], 100), (0.0, 1.0))
 
+    def test_compare_holds_the_gold_label_fixed(self):
+        from rq3.local_only import compare
+
+        # Flipped sentences are all neutral, and neutral ones have more local-only
+        # words, but within each label flips are unrelated to the share.
+        rows = [{"language": "ngaju", "label": label, "share": share,
+                 "flip_reference-conditioned": flip, "flip_reference-label": flip}
+                for label, share, flip in [("neutral", 0.9, "1"), ("neutral", 0.9, "0"),
+                                           ("positive", 0.1, "0"), ("positive", 0.1, "0")]]
+        r = compare(rows, {"all": lambda row: True}, 100)
+        ngaju = next(x for x in r if x["language"] == "ngaju" and x["definition"] == "reference-conditioned")
+        self.assertEqual(ngaju["share flipped"], 0.9)
+        self.assertLess(ngaju["share not flipped"], 0.9)
+        self.assertEqual((ngaju["difference"], ngaju["p"]), (0.0, 1.0))
+
     def test_strata_without_contrast_are_skipped(self):
         from rq3.local_only import stratified_permutation
 

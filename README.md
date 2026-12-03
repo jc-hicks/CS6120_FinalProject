@@ -125,6 +125,14 @@ stopped if interrupted. On Colab,
 [rq3_translate_colab.ipynb](rq3_translate_colab.ipynb) runs the same commands
 and saves to Google Drive; it does not work outside Colab.
 
+`python3 -m rq3.translate --all-sentences` translates every sentence of the RQ3
+languages (or those given with `--languages`) in its original form, except the
+five few-shot examples, into
+[results/original_translations.csv](results/original_translations.csv). This
+is also RQ2's unmasked baseline. The original translations already in
+results/rq3/translations.csv are copied in rather than redone, so the two sets
+are identical.
+
 **Analysis.** `python3 -m rq3.analyze` labels every translation, counts flips
 under both definitions, and compares how often each substitution repairs an
 original flip (exact McNemar test). It also checks whether flips concentrate
@@ -135,10 +143,15 @@ was left untranslated. It writes
 [results/rq3/repairs.csv](results/rq3/repairs.csv).
 
 `python3 -m rq3.local_only` then uses RQ2's labeler to check whether flipped
-sentences have a larger share of local-only words than other sentences in the
-same language, so it also covers sentiment words the lexicon misses. It writes
-[results/rq3/local_only.csv](results/rq3/local_only.csv). The findings are in
-[results/rq3/findings.md](results/rq3/findings.md).
+sentences have a larger share of local-only words than other sentences of the
+same language and gold label, so it also covers sentiment words the lexicon
+misses. It writes [results/rq3/local_only.csv](results/rq3/local_only.csv).
+With `--all-sentences` it runs the same check on every original translation,
+labelling the new ones with the classifier
+([results/rq3/all_sentences_labels.csv](results/rq3/all_sentences_labels.csv)),
+and writes
+[results/rq3/local_only_all_sentences.csv](results/rq3/local_only_all_sentences.csv).
+The findings are in [results/rq3/findings.md](results/rq3/findings.md).
 
 ## Tests
 

@@ -9,8 +9,10 @@ supported. Both substitutions cut the flip rate, from 15.9% to 10.8%
 (Indonesian) and 12.0% (English). Of the 122 original flips, the Indonesian
 substitutes repair 58 and the English ones 56 (exact McNemar p = 0.86). The
 model gets no more out of the Indonesian word than out of the English one.
-Flips follow the loss of the sentiment word in translation, not the share of
-local-only words in the sentence.
+Beyond the lexicon, flips also go with local-only words in general. Across
+every sentence of the five languages, flipped sentences have slightly more
+local-only words than unflipped ones (+3.2 points, p < 0.001). Most flips are
+in sentences the substitution experiment cannot reach.
 
 How the inputs, translations and flips are produced is described in the RQ3
 section of the [main README](../../README.md).
@@ -123,39 +125,60 @@ labeler covers every word instead. It marks each word as shared with the
 Indonesian sentence, near-cognate or local-only, leaving out names and numbers.
 
 The check asks whether flipped sentences have a larger share of local-only
-words. Languages differ widely in that share, from 43% in Minangkabau to 87%
-in Buginese, so each sentence is compared only with others in its own
-language. The test is a permutation test that shuffles flips within each
-language.
+words. Each sentence is compared only with others of the same language and
+gold label, because:
+- the share differs widely by language, from 39% in Minangkabau to 85%
+  in Buginese;
+- neutral sentences flip more often than the others.
 
-Primary definition, original translations, mean share of local-only words:
+The test is a permutation test that shuffles flips within each language and
+label, 10,000 times. Its smallest possible p-value is 0.0001, written below as
+p < 0.001.
 
-| Language    | Flips   | Flipped | Not flipped | Difference |    p |
-|-------------|--------:|--------:|------------:|-----------:|-----:|
-| Minangkabau |   5/112 |   34.3% |       43.8% |    −9.4 pts | 0.13 |
-| Balinese    |  16/154 |   70.8% |       67.1% |    +3.7 pts | 0.25 |
-| Ngaju       |  24/164 |   76.2% |       72.5% |    +3.8 pts | 0.16 |
-| Toba Batak  |  19/185 |   79.7% |       83.2% |    −3.5 pts | 0.16 |
-| Buginese    |  58/150 |   88.5% |       86.3% |    +2.2 pts | 0.11 |
-| **All**     | **122/765** |     |             | **+1.1 pts** | **0.31** |
+The main sample is every sentence of the five languages, except the five
+prompt examples, translated in its original form. The primary definition
+counts 4,201 of them.
 
-The "All" difference is a weighted average of the within-language
-differences, weighting languages by their counts of flipped and unflipped
-sentences.
+| Language    | Flips   | Flipped | Not flipped | Difference |      p |
+|-------------|--------:|--------:|------------:|-----------:|-------:|
+| Minangkabau |  65/846 |   39.0% |       38.5% |   −0.5 pts |   0.78 |
+| Balinese    |  88/845 |   69.1% |       63.7% |   +5.5 pts |  0.002 |
+| Ngaju       | 180/820 |   74.1% |       69.2% |   +5.2 pts | < 0.001 |
+| Toba Batak  | 115/845 |   80.6% |       80.8% |   +1.1 pts |   0.37 |
+| Buginese    | 303/845 |   87.0% |       83.9% |   +3.1 pts | < 0.001 |
+| **All**     | **751/4,201** |   |             | **+3.2 pts** | **< 0.001** |
 
-- **No link.** Flipped sentences don't have more local-only words than
-  unflipped sentences in the same language. The robustness definition agrees
-  (+0.9 points, p = 0.37).
-- **Sentences whose clean words were all carried.** If other local-only words
-  caused flips, these 27 flips are where it should show. Instead, flipped
-  sentences have slightly *fewer* local-only words (−3.9 points, p = 0.08).
-- **Reading.** Flips follow the loss of the sentiment word itself (previous
-  section), not how much of the sentence is local-only.
-- **Limits.** Most local-only words carry no sentiment, so the share is a
-  blunt measure. The test covers only the clean sample, in which every
-  sentence already has a local-only sentiment word. Sentences whose sentiment
-  words the lexicon misses entirely are not in it. Testing those would need
-  original translations of every sentence, not just the clean sample.
+"Flipped" and "Not flipped" are plain mean shares. The difference compares
+sentences of the same gold label, so it can differ from the gap between them
+(Toba Batak). The "All" difference averages the per-stratum differences,
+weighting each stratum by its counts of flipped and unflipped sentences.
+
+- **Flips go with local-only words.** Flipped sentences have 3.2 points more
+  local-only words than unflipped sentences of the same language and label.
+  The difference is clear in Balinese, Ngaju and Buginese, but not in
+  Minangkabau or Toba Batak.
+- **Also beyond the lexicon.** Outside the clean sample, in the 3,436 sentences
+  the lexicon checks never see, the difference is +3.7 points (p < 0.001).
+- **Not explained by length.** Shorter sentences flip more often, so the test
+  was repeated holding length fixed too, with sentences split into thirds by
+  word count within each language. The result is +3.1 points (p < 0.001), or
+  +3.6 outside the clean sample.
+- **Robustness definition:** +2.8 points over all sentences and +3.2 outside
+  the clean sample (both p < 0.001).
+- **Most flips are out of the substitutions' reach.** 629 of the 751 flips are
+  in sentences with no clean word, which the substitution experiment cannot
+  test. Their flip rate is 18.3%, against 15.9% in the clean sample.
+- **No link within the clean sample** (+1.1 points, p = 0.36), nor among the
+  sentences whose clean words were all carried (−3.0 points, p = 0.29). There,
+  every sentence has a local-only sentiment word. Whether that word survives
+  translation matters far more than the rest of the sentence (24.1% against
+  7.3%, previous section).
+- **Reading.** Sentiment errors do concentrate in sentences with more
+  local-only words, beyond the words the lexicon covers, but the difference is
+  small. The test cannot say whether the cause is local-only *sentiment* words
+  or translation getting worse in general as fewer words are shared with
+  Indonesian, which is RQ2's question. It is also a comparison, not an
+  intervention: unlike the substitutions, it changes nothing in the input.
 
 ## Caveats
 
@@ -164,8 +187,9 @@ sentences.
   translations and none of the Indonesian ones. So the Indonesian substitutes
   are not flipping because the model copies them into the output.
 - **Hit the token limit:** 47 of the 2,556 translations reached the 256-token
-  limit without ending the line, 37 of them Buginese. They are kept and
-  labelled as generated.
+  limit without ending the line, 37 of them Buginese. Among the original
+  translations of every sentence, 77 of 4,885 did, 64 of them Buginese. They
+  are kept and labelled as generated.
 - **Unreviewed substitutions:** 13% of sentences have a substitution flagged
   for review in [substitutions.csv](substitutions.csv). They are included, and
   the flags have not yet been reviewed.
@@ -178,11 +202,19 @@ sentences.
 - **Flip rates and repairs:** `python3 -m rq3.analyze` labels every translation
   and writes [translation_labels.csv](translation_labels.csv),
   [flip_rates.csv](flip_rates.csv) and [repairs.csv](repairs.csv). Every table
-  and count above comes from those files, except the local-only table.
-- **Local-only words:** `python3 -m rq3.local_only` reads
-  translation_labels.csv and writes [local_only.csv](local_only.csv), with both
-  flip definitions and both samples. It uses 10,000 permutations with a fixed
-  seed.
+  and count above comes from those files, except in the local-only section.
+- **Local-only words, clean sample:** `python3 -m rq3.local_only` reads
+  translation_labels.csv and writes [local_only.csv](local_only.csv).
+- **Local-only words, every sentence:**
+  - `python3 -m rq3.translate --all-sentences` writes
+    [original_translations.csv](../original_translations.csv), copying the
+    852 original translations above.
+  - `python3 -m rq3.local_only --all-sentences` labels the rest into
+    [all_sentences_labels.csv](all_sentences_labels.csv) and writes
+    [local_only_all_sentences.csv](local_only_all_sentences.csv), including
+    the length check.
+  - Both comparisons use both flip definitions, 10,000 permutations and a
+    fixed seed.
 - **Statistics not written by the script:** the confidence interval, the
   comparison over all 765 sentences, the per-language Fisher tests and the
   McNemar tests against the original. All are computed from

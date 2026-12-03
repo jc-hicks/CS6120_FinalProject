@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from neighbor.data import LANGUAGES
+from neighbor.data import LANGUAGES, load_sentences
 from neighbor.translation import FEW_SHOT_PATH, LANGUAGE_NAMES, build_prompt, first_line, load_few_shot
 from rq3.translate import CONDITIONS, FIELDS, already_done, jobs, key
 
@@ -98,6 +98,31 @@ class JobTests(unittest.TestCase):
         result = jobs(self.variants, pilot=2)
         self.assertEqual({(j["language"], j["id"]) for j in result},
                          {("balinese", "0"), ("balinese", "1"), ("ngaju", "0"), ("ngaju", "1")})
+
+    def test_sentence_jobs_cover_usable_sentences_except_the_shots(self):
+        from rq3.translate import sentence_jobs
+
+        shots = {s.id for s in load_few_shot()}
+        result = sentence_jobs(["ngaju"], shots)
+        usable = {str(r.id) for r in load_sentences(languages=("ngaju", "english"))}
+        self.assertEqual({j["id"] for j in result}, usable - {str(i) for i in shots})
+        self.assertEqual({j["condition"] for j in result}, {"original"})
+        self.assertEqual(len(sentence_jobs(["ngaju", "balinese"], shots, pilot=3)), 6)
+
+    def test_copy_originals_keeps_only_wanted_original_rows(self):
+        from rq3.translate import copy_originals
+
+        rows = jobs(self.variants)
+        with tempfile.TemporaryDirectory() as tmp:
+            source, out = Path(tmp) / "rq3.csv", Path(tmp) / "all.csv"
+            with open(source, "w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=FIELDS)
+                writer.writeheader()
+                writer.writerows({**job, "translation": "x", "stopped": 1} for job in rows)
+            wanted = {("ngaju", "1", "original"), ("ngaju", "2", "original"), ("ngaju", "9", "original")}
+            self.assertEqual(copy_originals(source, out, wanted), 2)
+            self.assertEqual(already_done(out), wanted - {("ngaju", "9", "original")})
+            self.assertEqual(copy_originals(source, out, wanted), 0)   # never overwrites
 
     def test_resume_reads_finished_keys(self):
         with tempfile.TemporaryDirectory() as tmp:
