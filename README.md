@@ -232,8 +232,8 @@ layer is, use `bootstrap` with `strata` set to each word's language. Each
 resample then draws words within each language, recomputes every peak, and
 recomputes rho.
 
-These input formats are a proposal for RQ1's and RQ2's outputs, still to be
-agreed.
+RQ1's and RQ2's results do not exist yet. If they come in another form, the
+commands will be changed to read them.
 
 ## Tests
 
