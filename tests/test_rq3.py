@@ -87,6 +87,33 @@ class FlipTests(unittest.TestCase):
             flipped("neutral", "neutral", "neutral", "against-gold")
 
 
+class AnalysisTests(unittest.TestCase):
+    def test_mcnemar_exact(self):
+        from rq3.analyze import mcnemar_exact
+
+        self.assertEqual(mcnemar_exact(0, 0), 1.0)
+        self.assertEqual(mcnemar_exact(3, 3), 1.0)
+        # 6 vs 0: two-sided 2 * 0.5**6
+        self.assertAlmostEqual(mcnemar_exact(6, 0), 2 / 64)
+        self.assertAlmostEqual(mcnemar_exact(1, 9), mcnemar_exact(9, 1))
+
+    def test_repairs_counts(self):
+        from rq3.analyze import repairs
+
+        def sentence(i, original, ind, eng):
+            return [{"language": "ngaju", "id": str(i), "condition": c, "flip_x": f}
+                    for c, f in zip(("original", "indonesian", "english"), (original, ind, eng))]
+
+        rows = (sentence(1, 1, 0, 1) + sentence(2, 1, 0, 0) + sentence(3, 1, 1, 0)
+                + sentence(4, 0, 1, 0) + sentence(5, "", "", ""))
+        r = repairs(rows, "x")
+        self.assertEqual(r["sentences"], 4)   # sentence 5 is not counted
+        self.assertEqual(r["original flips"], 3)
+        self.assertEqual((r["repaired indonesian"], r["repaired english"]), (2, 2))
+        self.assertEqual((r["only indonesian repairs"], r["only english repairs"]), (1, 1))
+        self.assertEqual((r["broken indonesian"], r.get("broken english", 0)), (1, 0))
+
+
 @unittest.skipUnless(HAS_VADER, "needs vaderSentiment")
 class CleanSampleTests(unittest.TestCase):
     @classmethod

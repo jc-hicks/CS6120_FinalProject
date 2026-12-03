@@ -4,6 +4,7 @@ Covers prompts and bookkeeping only, so it runs without torch or the model.
 """
 
 import csv
+import importlib.util
 import sys
 import tempfile
 import unittest
@@ -52,6 +53,33 @@ class FirstLineTests(unittest.TestCase):
 
     def test_marks_unfinished_lines(self):
         self.assertFalse(first_line(" and so on and so on").stopped)
+
+
+@unittest.skipUnless(importlib.util.find_spec("torch") and importlib.util.find_spec("safetensors"), "needs torch")
+class MappedEmbeddingTests(unittest.TestCase):
+    """The Mac loader's memory-mapped per-layer embeddings (neighbor.translation.load_mapped)."""
+
+    def test_memory_map_reads_the_same_values_as_safetensors(self):
+        import torch
+        from safetensors.torch import load_file, save_file
+        from neighbor.translation import _memory_mapped
+
+        tensors = {"a": torch.randn(3, 5).to(torch.bfloat16), "b": torch.randn(7, 4).to(torch.bfloat16)}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "t.safetensors")
+            save_file(tensors, path)
+            for name, value in load_file(path).items():
+                self.assertTrue(torch.equal(_memory_mapped(path, name), value), name)
+
+    def test_lookup_matches_gemma_scaled_embedding(self):
+        import torch
+        from transformers.models.gemma4.modeling_gemma4 import Gemma4TextScaledWordEmbedding
+        from neighbor.translation import _MappedEmbedding
+
+        reference = Gemma4TextScaledWordEmbedding(50, 8, padding_idx=0, embed_scale=16.0).to(torch.bfloat16)
+        mapped = _MappedEmbedding(reference.weight.detach().clone(), 16.0)
+        ids = torch.tensor([[1, 4, 49], [0, 7, 7]])
+        self.assertTrue(torch.equal(mapped(ids), reference(ids)))
 
 
 class JobTests(unittest.TestCase):

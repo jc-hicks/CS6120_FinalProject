@@ -114,12 +114,25 @@ sentiment word would count as causing a flip.
 line of output as the translation. RQ2's unmasked baseline should use the same
 module, so RQ3's original condition and RQ2's baseline are the same
 translations. The model needs a GPU with about 16 GB free, such as a Colab L4
-or A100. [rq3_translate_colab.ipynb](rq3_translate_colab.ipynb) runs
-`python3 -m rq3.translate`, first as a pilot (`--pilot 20`) and then on all
-2,556 translations, saving to Google Drive and resuming after a disconnect.
+or A100. On an Apple GPU it needs about 10.4 GB, because its 5.6 GB per-layer
+embedding table is read from the checkpoint file as needed (`load_mapped`; the
+values and arithmetic are unchanged), so a 24 GB Mac can run it.
 
-Still to do: classify the translations and compare how often each
-substitution repairs a flip.
+`python3 -m rq3.translate --pilot 20` translates the first 20 sentences per
+language; without `--pilot` it does all 2,556 translations into
+[results/rq3/translations.csv](results/rq3/translations.csv), resuming where it
+stopped if interrupted. On Colab,
+[rq3_translate_colab.ipynb](rq3_translate_colab.ipynb) runs the same commands
+and saves to Google Drive; it does not work outside Colab.
+
+**Analysis.** `python3 -m rq3.analyze` labels every translation, counts flips
+under both definitions, and compares how often each substitution repairs an
+original flip (exact McNemar test). It also checks whether flips concentrate
+where the original translation lost a clean word, and how often a clean word
+was left untranslated. It writes
+[results/rq3/translation_labels.csv](results/rq3/translation_labels.csv),
+[results/rq3/flip_rates.csv](results/rq3/flip_rates.csv) and
+[results/rq3/repairs.csv](results/rq3/repairs.csv).
 
 ## Tests
 
