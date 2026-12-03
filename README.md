@@ -134,6 +134,12 @@ was left untranslated. It writes
 [results/rq3/flip_rates.csv](results/rq3/flip_rates.csv) and
 [results/rq3/repairs.csv](results/rq3/repairs.csv).
 
+`python3 -m rq3.local_only` then uses RQ2's labeler to check whether flipped
+sentences have a larger share of local-only words than other sentences in the
+same language, so it also covers sentiment words the lexicon misses. It writes
+[results/rq3/local_only.csv](results/rq3/local_only.csv). The findings are in
+[results/rq3/findings.md](results/rq3/findings.md).
+
 ## Tests
 
 ```

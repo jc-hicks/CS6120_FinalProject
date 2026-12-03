@@ -9,6 +9,8 @@ supported. Both substitutions cut the flip rate, from 15.9% to 10.8%
 (Indonesian) and 12.0% (English). Of the 122 original flips, the Indonesian
 substitutes repair 58 and the English ones 56 (exact McNemar p = 0.86). The
 model gets no more out of the Indonesian word than out of the English one.
+Flips follow the loss of the sentiment word in translation, not the share of
+local-only words in the sentence.
 
 How the inputs, translations and flips are produced is described in the RQ3
 section of the [main README](../../README.md).
@@ -113,6 +115,48 @@ Primary definition, original translations:
 - **Buginese:** the model loses a clean word in 120 of 150 sentences. Its flips
   run high even when every word is carried.
 
+## Local-only words in general
+
+The lexicon has no entry for some common sentiment words, such as *enak*
+('tasty'), so the lost-word check misses their local equivalents. RQ2's
+labeler covers every word instead. It marks each word as shared with the
+Indonesian sentence, near-cognate or local-only, leaving out names and numbers.
+
+The check asks whether flipped sentences have a larger share of local-only
+words. Languages differ widely in that share, from 43% in Minangkabau to 87%
+in Buginese, so each sentence is compared only with others in its own
+language. The test is a permutation test that shuffles flips within each
+language.
+
+Primary definition, original translations, mean share of local-only words:
+
+| Language    | Flips   | Flipped | Not flipped | Difference |    p |
+|-------------|--------:|--------:|------------:|-----------:|-----:|
+| Minangkabau |   5/112 |   34.3% |       43.8% |    −9.4 pts | 0.13 |
+| Balinese    |  16/154 |   70.8% |       67.1% |    +3.7 pts | 0.25 |
+| Ngaju       |  24/164 |   76.2% |       72.5% |    +3.8 pts | 0.16 |
+| Toba Batak  |  19/185 |   79.7% |       83.2% |    −3.5 pts | 0.16 |
+| Buginese    |  58/150 |   88.5% |       86.3% |    +2.2 pts | 0.11 |
+| **All**     | **122/765** |     |             | **+1.1 pts** | **0.31** |
+
+The "All" difference is a weighted average of the within-language
+differences, weighting languages by their counts of flipped and unflipped
+sentences.
+
+- **No link.** Flipped sentences don't have more local-only words than
+  unflipped sentences in the same language. The robustness definition agrees
+  (+0.9 points, p = 0.37).
+- **Sentences whose clean words were all carried.** If other local-only words
+  caused flips, these 27 flips are where it should show. Instead, flipped
+  sentences have slightly *fewer* local-only words (−3.9 points, p = 0.08).
+- **Reading.** Flips follow the loss of the sentiment word itself (previous
+  section), not how much of the sentence is local-only.
+- **Limits.** Most local-only words carry no sentiment, so the share is a
+  blunt measure. The test covers only the clean sample, in which every
+  sentence already has a local-only sentiment word. Sentences whose sentiment
+  words the lexicon misses entirely are not in it. Testing those would need
+  original translations of every sentence, not just the clean sample.
+
 ## Caveats
 
 - **Untranslated words:** a translation could leave a clean word untranslated,
@@ -134,7 +178,11 @@ Primary definition, original translations:
 - **Flip rates and repairs:** `python3 -m rq3.analyze` labels every translation
   and writes [translation_labels.csv](translation_labels.csv),
   [flip_rates.csv](flip_rates.csv) and [repairs.csv](repairs.csv). Every table
-  and count above comes from those files.
+  and count above comes from those files, except the local-only table.
+- **Local-only words:** `python3 -m rq3.local_only` reads
+  translation_labels.csv and writes [local_only.csv](local_only.csv), with both
+  flip definitions and both samples. It uses 10,000 permutations with a fixed
+  seed.
 - **Statistics not written by the script:** the confidence interval, the
   comparison over all 765 sentences, the per-language Fisher tests and the
   McNemar tests against the original. All are computed from

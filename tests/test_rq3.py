@@ -114,6 +114,36 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual((r["broken indonesian"], r.get("broken english", 0)), (1, 0))
 
 
+class LocalOnlyTests(unittest.TestCase):
+    def test_share_leaves_out_numbers(self):
+        from rq3.local_only import local_only_share
+
+        # "nasi" is shared; "jaen", "gati" and "ento" have no close Indonesian word.
+        self.assertEqual(local_only_share("Jaen gati nasi ento", "Nasi itu enak sekali"), 0.75)
+        self.assertAlmostEqual(local_only_share("Jaen gati nasi 2", "Nasi itu enak sekali"), 2 / 3)
+
+    def test_weighted_difference_across_strata(self):
+        from rq3.local_only import stratified_permutation
+
+        # Differences +1 (weight 1*1/2) and -2 (weight 1*3/4): (0.5 - 1.5) / 1.25.
+        difference, _ = stratified_permutation([([0, 1], [0, 1]), ([0, 2, 2, 2], [1, 0, 0, 0])], 10)
+        self.assertAlmostEqual(difference, -0.8)
+
+    def test_permutation_p(self):
+        from rq3.local_only import stratified_permutation
+
+        # 3 flips among 6: only 2 of the 20 ways to place them are this extreme.
+        difference, p = stratified_permutation([([0, 0, 0, 1, 1, 1], [0, 0, 0, 1, 1, 1])], 5000)
+        self.assertEqual(difference, 1.0)
+        self.assertAlmostEqual(p, 0.1, delta=0.02)
+        self.assertEqual(stratified_permutation([([0.5] * 4, [1, 0, 1, 0])], 100), (0.0, 1.0))
+
+    def test_strata_without_contrast_are_skipped(self):
+        from rq3.local_only import stratified_permutation
+
+        self.assertEqual(stratified_permutation([([0.1, 0.2], [0, 0]), ([0.3], [1])]), (None, None))
+
+
 @unittest.skipUnless(HAS_VADER, "needs vaderSentiment")
 class CleanSampleTests(unittest.TestCase):
     @classmethod
