@@ -142,6 +142,13 @@ class FigureTests(unittest.TestCase):
         self.assertEqual(x_limit({("a", "b"): (9, 10)}), 100)   # Wilson upper end about 98%
         self.assertEqual(x_limit({("a", "b"): (45, 100)}), 60)
 
+    def test_combined_figure_names_known_models(self):
+        from neighbor.translation import MODELS
+        from rq3.figure import MODEL_NAMES
+
+        self.assertLessEqual(set(MODEL_NAMES), set(MODELS))
+        self.assertEqual(next(iter(MODEL_NAMES)), "gemma-4-e4b")   # the main model on the left
+
     def test_load_reads_every_bar(self):
         from rq3.figure import CONDITIONS, POOLED, load
 

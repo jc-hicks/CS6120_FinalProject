@@ -168,8 +168,12 @@ noisiest.
 | Buginese    |  45.0% (59)  |  32.1% (42) |  29.0% (38) |
 | **All**     | **30.8% (211)** | **19.4% (133)** | **20.0% (137)** |
 
-The figure is [qwen3-4b/flip_rates.png](qwen3-4b/flip_rates.png)
-([PDF](qwen3-4b/flip_rates.pdf)); its axis runs to 60%, not 50%.
+![Flip rates per language for both models, side by side on one scale, with
+95% Wilson intervals](flip_rates_models.png)
+
+Both models on one scale ([PDF for the paper](flip_rates_models.pdf), two
+columns wide). Qwen flips more in every language, but the Indonesian and
+English bars stay close in both.
 
 **The same three results hold:**
 
@@ -325,6 +329,9 @@ weighting each stratum by its counts of flipped and unflipped sentences.
   rq3.figure --model qwen3-4b` write the same files as for Gemma into
   [qwen3-4b/](qwen3-4b/). repairs.csv's "all stopped" rows give the check
   without runaway translations, and statistics.csv gives chrF++ per language.
+- **Both models:** `python3 -m rq3.figure --combined` draws
+  [flip_rates_models.pdf](flip_rates_models.pdf) and its PNG: the two models
+  side by side on one axis, two columns wide.
 - **Figure:** `python3 -m rq3.figure` (needs matplotlib) draws
   [flip_rates.pdf](flip_rates.pdf) and [flip_rates.png](flip_rates.png) from
   flip_rates.csv.

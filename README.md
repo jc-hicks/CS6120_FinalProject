@@ -148,6 +148,10 @@ and about 8 GB in bf16, so it runs on a 24 GB Mac without the loader Gemma
 needs. `--model qwen3-4b` on `rq3.translate`, `rq3.analyze` and `rq3.figure`
 uses it, with every result in
 [results/rq3/qwen3-4b/](results/rq3/qwen3-4b/). Gemma stays the default.
+`python3 -m rq3.figure --combined` draws both models side by side on one scale,
+two columns wide, as
+[results/rq3/flip_rates_models.pdf](results/rq3/flip_rates_models.pdf) for the
+paper.
 
 `python3 -m rq3.translate --all-sentences` translates every sentence of the RQ3
 languages (or those given with `--languages`) in its original form, except the
