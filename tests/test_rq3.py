@@ -123,8 +123,25 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(lost["counts"], "2/2 vs 1/2")
         self.assertAlmostEqual(lost["value"], 0.5)
 
+    def test_translation_quality(self):
+        if importlib.util.find_spec("sacrebleu") is None:
+            self.skipTest("needs sacrebleu")
+        from rq3.analyze import translation_quality
+
+        rows = [{"language": "ngaju", "id": "1", "condition": "original", "translation": "The food was good."},
+                {"language": "ngaju", "id": "1", "condition": "english", "translation": "ignored"}]
+        result = translation_quality(rows, {"1": "The food was good."})
+        self.assertEqual([(r["group"], round(r["value"])) for r in result], [("ngaju", 100), ("all", 100)])
+
 
 class FigureTests(unittest.TestCase):
+    def test_axis_makes_room_for_the_widest_interval(self):
+        from rq3.figure import x_limit
+
+        self.assertEqual(x_limit({("a", "b"): (1, 10)}), 50)
+        self.assertEqual(x_limit({("a", "b"): (9, 10)}), 100)   # Wilson upper end about 98%
+        self.assertEqual(x_limit({("a", "b"): (45, 100)}), 60)
+
     def test_load_reads_every_bar(self):
         from rq3.figure import CONDITIONS, POOLED, load
 

@@ -5,6 +5,7 @@ Run from the repo root on a GPU (rq3_translate_colab.ipynb does this on Colab):
     python3 -m rq3.translate --pilot 20    # the first 20 sentences per language
     python3 -m rq3.translate               # all 852 sentences x 3 versions
     python3 -m rq3.translate --all-sentences
+    python3 -m rq3.translate --model qwen3-4b   # the second model
 
 Reads results/rq3/variants.csv and writes one row per sentence, language and
 version (original, indonesian, english) to results/rq3/translations.csv, or
@@ -21,6 +22,10 @@ results/original_translations.csv. These are also RQ2's unmasked baseline.
 Original translations already in results/rq3/translations.csv are copied in
 rather than translated again, so RQ2's baseline and RQ3's original condition
 are the same translations.
+
+With --model, another model from neighbor.translation.MODELS translates the
+same jobs into its own folder, results/rq3/<model>/ (rq3.results_dir), and
+--all-sentences writes results/<model>/original_translations.csv.
 """
 
 from __future__ import annotations
@@ -33,8 +38,8 @@ import time
 from pathlib import Path
 
 from neighbor.data import LOCAL_LANGUAGES, load_sentences
-from neighbor.translation import MAX_NEW_TOKENS, MODEL, REVISION, Translator, build_prompt, load_few_shot
-from rq3 import LANGUAGES
+from neighbor.translation import DEFAULT_MODEL, MAX_NEW_TOKENS, MODELS, Translator, build_prompt, load_few_shot
+from rq3 import LANGUAGES, results_dir
 
 VARIANTS = Path("results/rq3/variants.csv")
 OUT = Path("results/rq3/translations.csv")
@@ -98,6 +103,15 @@ def already_done(path: Path) -> set[tuple[str, str, str]]:
         return {key(row) for row in csv.DictReader(f)}
 
 
+def output_paths(model: str = DEFAULT_MODEL) -> tuple[Path, Path, Path]:
+    """(translations, pilot translations, all-sentences translations) for a model."""
+    if model == DEFAULT_MODEL:
+        return OUT, PILOT_OUT, ALL_OUT
+    folder = results_dir(model)
+    return (folder / OUT.name, folder / PILOT_OUT.name,
+            ALL_OUT.parent / model / ALL_OUT.name)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--pilot", type=int, help="translate only the first N sentences per language")
@@ -108,19 +122,22 @@ def main() -> None:
                         help="every usable sentence, original form only (results/original_translations.csv)")
     parser.add_argument("--languages", nargs="+", choices=LOCAL_LANGUAGES, default=list(LANGUAGES),
                         help="languages for --all-sentences (default: the RQ3 languages)")
+    parser.add_argument("--model", choices=sorted(MODELS), default=DEFAULT_MODEL,
+                        help=f"translation model (default: {DEFAULT_MODEL})")
     args = parser.parse_args()
+    rq3_out, pilot_out, all_out = output_paths(args.model)
     shots = load_few_shot()
     shot_ids = {str(s.id) for s in shots}
 
     copied = 0
     if args.all_sentences:
-        out = args.out or ALL_OUT
+        out = args.out or all_out
         wanted = sentence_jobs(args.languages, {s.id for s in shots}, args.pilot)
-        copied = copy_originals(OUT, out, {key(job) for job in wanted})
+        copied = copy_originals(rq3_out, out, {key(job) for job in wanted})
         if copied:
-            print(f"Copied {copied} original translations from {OUT}")
+            print(f"Copied {copied} original translations from {rq3_out}")
     else:
-        out = args.out or (PILOT_OUT if args.pilot else OUT)
+        out = args.out or (pilot_out if args.pilot else rq3_out)
         with open(VARIANTS, newline="") as f:
             variants = list(csv.DictReader(f))
         if shot_ids & {row["id"] for row in variants}:
@@ -133,8 +150,8 @@ def main() -> None:
     if not todo:
         return
 
-    translator = Translator(batch_size=args.batch_size)
-    _write_metadata(out, translator, shots, args, len(todo), copied)
+    translator = Translator(batch_size=args.batch_size, model=args.model)
+    _write_metadata(out, translator, shots, args, len(todo), copied, rq3_out)
     # Translating similar lengths together wastes less padding.
     todo.sort(key=lambda job: (job["language"], len(job["source"])))
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -156,15 +173,16 @@ def main() -> None:
                   f"about {elapsed / finished * (len(todo) - finished) / 60:.1f} min left", flush=True)
 
 
-def _write_metadata(out: Path, translator: Translator, shots, args, todo: int, copied: int = 0) -> None:
+def _write_metadata(out: Path, translator: Translator, shots, args, todo: int, copied: int = 0,
+                    copied_from: Path = OUT) -> None:
     """Record the settings, adding one entry per run so a resumed run is visible."""
     import torch
     import transformers
 
     path = out.with_suffix(".json")
     metadata = json.loads(path.read_text()) if path.exists() else {
-        "model": MODEL,
-        "revision": REVISION,
+        "model": translator.model_id,
+        "revision": translator.revision,
         "decoding": {"greedy": True, "max_new_tokens": MAX_NEW_TOKENS, "stop": "\\n", "dtype": "bfloat16"},
         "few_shot_ids": [s.id for s in shots],
         "example_prompt": build_prompt("balinese", "<source sentence>", shots),
@@ -180,8 +198,10 @@ def _write_metadata(out: Path, translator: Translator, shots, args, todo: int, c
         "transformers": transformers.__version__,
         "python": platform.python_version(),
     })
+    if metadata["model"] != translator.model_id:
+        raise SystemExit(f"{out} holds {metadata['model']} translations, not {translator.model_id}")
     if copied:
-        metadata["copied"] = {"from": str(OUT), "translations": copied}
+        metadata["copied"] = {"from": str(copied_from), "translations": copied}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False))
 

@@ -1,0 +1,27 @@
+definition,comparison,group,value,low,high,p,counts
+reference-conditioned,repair rate: indonesian - english,all,0.0521,-0.0098,0.1140,0.1352,116 vs 105 of 211 flips
+reference-conditioned,flip rate: indonesian - original,all,-0.1139,-0.1483,-0.0794,2.241e-10,"116 repaired, 38 broken, of 685"
+reference-conditioned,flip rate: english - original,all,-0.1080,-0.1404,-0.0757,1.326e-10,"105 repaired, 31 broken, of 685"
+reference-conditioned,flip rate: indonesian - english,all,-0.0058,-0.0301,0.0184,0.7239,"34 flip only with indonesian, 38 only with english, of 685"
+reference-conditioned,flip rate: lost - carried,minangkabau,0.1135,,,0.1003,8/50 vs 2/43
+reference-conditioned,flip rate: lost - carried,balinese,0.2673,,,0.000347,28/75 vs 7/66
+reference-conditioned,flip rate: lost - carried,ngaju,0.2811,,,0.0001231,38/96 vs 7/61
+reference-conditioned,flip rate: lost - carried,toba_batak,0.2475,,,0.005155,54/122 vs 8/41
+reference-conditioned,flip rate: lost - carried,buginese,0.3289,,,0.01042,56/113 vs 3/18
+reference-conditioned,flip rate: lost - carried,all,0.2856,,,1.891e-15,184/456 vs 27/229
+reference-label,repair rate: indonesian - english,all,0.0498,-0.0062,0.1058,0.1114,127 vs 115 of 241 flips
+reference-label,flip rate: indonesian - original,all,-0.1114,-0.1449,-0.0780,1.565e-10,"127 repaired, 44 broken, of 745"
+reference-label,flip rate: english - original,all,-0.1034,-0.1350,-0.0717,3.39e-10,"115 repaired, 38 broken, of 745"
+reference-label,flip rate: indonesian - english,all,-0.0081,-0.0313,0.0152,0.5716,"36 flip only with indonesian, 42 only with english, of 745"
+reference-label,flip rate: lost - carried,minangkabau,0.1470,,,0.03037,10/53 vs 2/48
+reference-label,flip rate: lost - carried,balinese,0.2172,,,0.003274,30/82 vs 11/74
+reference-label,flip rate: lost - carried,ngaju,0.2730,,,0.0002068,42/105 vs 8/63
+reference-label,flip rate: lost - carried,toba_batak,0.2801,,,0.001197,67/141 vs 8/41
+reference-label,flip rate: lost - carried,buginese,0.2576,,,0.03358,58/117 vs 5/21
+reference-label,flip rate: lost - carried,all,0.2780,,,2.193e-15,207/498 vs 34/247
+,chrF++ of original translations,minangkabau,37.9632,,,,101 sentences
+,chrF++ of original translations,balinese,30.9432,,,,156 sentences
+,chrF++ of original translations,ngaju,26.6732,,,,168 sentences
+,chrF++ of original translations,toba_batak,19.3169,,,,182 sentences
+,chrF++ of original translations,buginese,15.8721,,,,138 sentences
+,chrF++ of original translations,all,24.6562,,,,745 sentences

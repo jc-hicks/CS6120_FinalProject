@@ -1,6 +1,8 @@
 """Figure: flip rates per language and version, for the paper.
 
 Run from the repo root after rq3.analyze: python3 -m rq3.figure
+For the second model: python3 -m rq3.figure --model qwen3-4b, which reads and
+writes results/rq3/qwen3-4b/ (rq3.results_dir).
 
 Reads results/rq3/flip_rates.csv (the primary flip definition) and draws, for
 each language and for all five together, the share of counted sentences whose
@@ -17,11 +19,14 @@ as a .png. Needs matplotlib.
 
 from __future__ import annotations
 
+import argparse
 import csv
+import math
 from pathlib import Path
 
 from neighbor.stats import wilson
-from rq3 import LANGUAGES
+from neighbor.translation import DEFAULT_MODEL, MODELS
+from rq3 import LANGUAGES, results_dir
 from rq3.flips import PRIMARY
 
 RATES = Path("results/rq3/flip_rates.csv")
@@ -57,10 +62,22 @@ def load(path: Path = RATES, definition: str = PRIMARY) -> dict[tuple[str, str],
                 for r in csv.DictReader(f) if r["definition"] == definition}
 
 
+def x_limit(counts: dict[tuple[str, str], tuple[int, int]]) -> int:
+    """The axis end in percent: 50, or the next multiple of 10 above the widest interval."""
+    highest = max(100 * wilson(flips, n)[1] for flips, n in counts.values())
+    return max(50, 10 * math.ceil(highest / 10))
+
+
 def main() -> None:
     import matplotlib.pyplot as plt
 
-    counts = load()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--model", choices=sorted(MODELS), default=DEFAULT_MODEL)
+    args = parser.parse_args()
+    folder = results_dir(args.model)
+    out = folder / OUT.name
+    counts = load(folder / RATES.name)
+    limit = x_limit(counts)
     rows = [*LANGUAGES, POOLED]
     with plt.rc_context(PRINT_STYLE):
         fig, ax = plt.subplots(figsize=(COLUMN_WIDTH, 2.6))
@@ -78,8 +95,8 @@ def main() -> None:
 
         ax.set_yticks(centres, [ROW_NAMES[row] for row in rows])
         ax.invert_yaxis()   # closest to Indonesian at the top, all five at the bottom
-        ax.set_xlim(0, 50)
-        ax.set_xticks(range(0, 51, 10), [f"{x}%" for x in range(0, 51, 10)])
+        ax.set_xlim(0, limit)
+        ax.set_xticks(range(0, limit + 1, 10), [f"{x}%" for x in range(0, limit + 1, 10)])
         ax.set_xlabel("Sentences whose translation flipped")
         ax.grid(axis="x", color=GRID, linewidth=0.5)
         ax.set_axisbelow(True)
@@ -93,11 +110,11 @@ def main() -> None:
         fig.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0),
                    handlelength=1, columnspacing=1.2, borderaxespad=0.2)
         fig.tight_layout(rect=(0, 0, 1, 0.93))
-        OUT.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(OUT.with_suffix(".pdf"), metadata={"CreationDate": None})   # same bytes on every run
-        fig.savefig(OUT.with_suffix(".png"), dpi=300)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out.with_suffix(".pdf"), metadata={"CreationDate": None})   # same bytes on every run
+        fig.savefig(out.with_suffix(".png"), dpi=300)
         plt.close(fig)
-    print(f"Wrote {OUT.with_suffix('.pdf')} and {OUT.with_suffix('.png')}")
+    print(f"Wrote {out.with_suffix('.pdf')} and {out.with_suffix('.png')}")
 
 
 if __name__ == "__main__":

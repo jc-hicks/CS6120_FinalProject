@@ -135,5 +135,30 @@ class JobTests(unittest.TestCase):
             self.assertEqual(already_done(path), {key(jobs(self.variants)[0])})
 
 
+class ModelTests(unittest.TestCase):
+    def test_every_model_is_pinned_and_gemma_stays_the_default(self):
+        from neighbor.translation import DEFAULT_MODEL, MODEL, MODELS, REVISION
+
+        self.assertEqual(MODELS[DEFAULT_MODEL], (MODEL, REVISION))
+        self.assertEqual(MODEL, "google/gemma-4-E4B")
+        for model_id, revision in MODELS.values():
+            self.assertRegex(revision, r"^[0-9a-f]{40}$")
+
+    def test_unknown_model_is_refused_before_loading_anything(self):
+        from neighbor.translation import Translator
+
+        with self.assertRaises(ValueError):
+            Translator(model="no-such-model")
+
+    def test_second_model_writes_to_its_own_folder(self):
+        from rq3 import results_dir
+        from rq3.translate import output_paths
+
+        main, qwen = output_paths(), output_paths("qwen3-4b")
+        self.assertEqual(main[0], Path("results/rq3/translations.csv"))
+        self.assertEqual(qwen[0], results_dir("qwen3-4b") / "translations.csv")
+        self.assertTrue(set(main).isdisjoint(qwen))
+
+
 if __name__ == "__main__":
     unittest.main()

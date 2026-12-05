@@ -19,3 +19,9 @@ reference-label,flip rate: lost - carried,ngaju,0.1179,,,0.05841,21/97 vs 7/71
 reference-label,flip rate: lost - carried,toba_batak,0.0875,,,0.1552,18/88 vs 11/94
 reference-label,flip rate: lost - carried,buginese,0.1732,,,0.1262,48/111 vs 7/27
 reference-label,flip rate: lost - carried,all,0.1608,,,1.012e-08,100/381 vs 37/364
+,chrF++ of original translations,minangkabau,44.5088,,,,101 sentences
+,chrF++ of original translations,balinese,40.2665,,,,156 sentences
+,chrF++ of original translations,ngaju,32.6079,,,,168 sentences
+,chrF++ of original translations,toba_batak,34.8282,,,,182 sentences
+,chrF++ of original translations,buginese,22.7040,,,,138 sentences
+,chrF++ of original translations,all,34.4985,,,,745 sentences

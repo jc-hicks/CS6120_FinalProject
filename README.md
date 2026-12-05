@@ -141,6 +141,14 @@ stopped if interrupted. On Colab,
 [rq3_translate_colab.ipynb](rq3_translate_colab.ipynb) runs the same commands
 and saves to Google Drive; it does not work outside Colab.
 
+**Second model.** The proposal feedback suggested evaluating other off-the-shelf
+LLMs, so `neighbor.translation.MODELS` also holds `Qwen/Qwen3-4B-Base`, pinned
+to one commit. It is a base model of similar size with a standard architecture,
+and about 8 GB in bf16, so it runs on a 24 GB Mac without the loader Gemma
+needs. `--model qwen3-4b` on `rq3.translate`, `rq3.analyze` and `rq3.figure`
+uses it, with every result in
+[results/rq3/qwen3-4b/](results/rq3/qwen3-4b/). Gemma stays the default.
+
 `python3 -m rq3.translate --all-sentences` translates every sentence of the RQ3
 languages (or those given with `--languages`) in its original form, except the
 five few-shot examples, into

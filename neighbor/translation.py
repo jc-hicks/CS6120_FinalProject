@@ -2,11 +2,16 @@
 
     from neighbor.translation import Translator, build_prompt, load_few_shot
     shots = load_few_shot()
-    translator = Translator()
+    translator = Translator()                      # Gemma 4 E4B
+    translator = Translator(model="qwen3-4b")      # the second model
     translator.translate([build_prompt("balinese", text, shots) for text in sources])
 
-The model is the base (not instruction-tuned) google/gemma-4-E4B, pinned to one
-commit, with greedy decoding. A base model continues text, so the prompt is a
+The main model is the base (not instruction-tuned) google/gemma-4-E4B, pinned to
+one commit, with greedy decoding. MODELS lists the others, each pinned too:
+Qwen/Qwen3-4B-Base, a base model of similar size with a standard transformer
+architecture, is the second model, which the proposal feedback asked for. It
+was chosen over Qwen2.5-3B, which translated worse in a 300-translation pilot.
+Every model gets the same prompt and decoding. A base model continues text, so the prompt is a
 short instruction followed by five parallel examples, and the translation is
 what the model writes after the last "English:", up to the end of the line.
 
@@ -32,8 +37,13 @@ from typing import Sequence
 
 from neighbor.data import Sentence, load_sentences
 
-MODEL = "google/gemma-4-E4B"
-REVISION = "11b8250ef59eb3ebc5dae7b21144d7b84f2c06dd"
+# Short name -> (Hugging Face model, pinned commit). All base models.
+MODELS = {
+    "gemma-4-e4b": ("google/gemma-4-E4B", "11b8250ef59eb3ebc5dae7b21144d7b84f2c06dd"),
+    "qwen3-4b": ("Qwen/Qwen3-4B-Base", "906bfd4b4dc7f14ee4320094d8b41684abff8539"),
+}
+DEFAULT_MODEL = "gemma-4-e4b"
+MODEL, REVISION = MODELS[DEFAULT_MODEL]
 FEW_SHOT_PATH = Path(__file__).resolve().parent.parent / "results" / "few_shot.csv"
 MAX_NEW_TOKENS = 256   # the longest English reference is 107 words
 # Gemma 4's per-layer embedding table: one row per token, 5.6 GB in bf16.
@@ -199,14 +209,17 @@ def _MappedEmbedding(weight, scale: float):
 class Translator:
     """Translates prompts built by ``build_prompt`` with greedy decoding."""
 
-    def __init__(self, device: str | None = None, batch_size: int = 16):
-        """Load the pinned model in bf16.
+    def __init__(self, device: str | None = None, batch_size: int = 16, model: str = DEFAULT_MODEL):
+        """Load a pinned model in bf16.
 
         Args:
             device: "cuda", "mps" or "cpu". None picks the first available.
             batch_size: Prompts per generate call. Prompts are batched by
                 length, with left padding.
+            model: a short name from MODELS.
         """
+        if model not in MODELS:
+            raise ValueError(f"unknown model {model!r}; choose from {sorted(MODELS)}")
         import importlib.util
 
         import torch
@@ -219,18 +232,21 @@ class Translator:
             else "cpu"
         )
         self.batch_size = batch_size
-        self.tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=REVISION, padding_side="left")
+        self.name = model
+        self.model_id, self.revision = MODELS[model]
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_id, revision=self.revision, padding_side="left")
         # With accelerate (preinstalled on Colab) the weights load straight onto
-        # the device; without it they pass through CPU memory first.
-        if self.device == "mps":
+        # the device; without it they pass through CPU memory first. Only
+        # Gemma 4 needs the Mac loader; Qwen3-4B (8 GB) fits in memory as it is.
+        if self.device == "mps" and model == DEFAULT_MODEL:
             self.model = load_mapped(self.device)
         elif importlib.util.find_spec("accelerate"):
             self.model = AutoModelForCausalLM.from_pretrained(
-                MODEL, revision=REVISION, dtype=torch.bfloat16, device_map=self.device,
+                self.model_id, revision=self.revision, dtype=torch.bfloat16, device_map=self.device,
             )
         else:
             self.model = AutoModelForCausalLM.from_pretrained(
-                MODEL, revision=REVISION, dtype=torch.bfloat16,
+                self.model_id, revision=self.revision, dtype=torch.bfloat16,
             ).to(self.device)
         self.model.eval()
 

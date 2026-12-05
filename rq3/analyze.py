@@ -1,6 +1,8 @@
 """Classify RQ3's translations and test whether Indonesian substitutes repair more flips.
 
 Run from the repo root after rq3.translate: python3 -m rq3.analyze
+For the second model: python3 -m rq3.analyze --model qwen3-4b, which reads
+and writes results/rq3/qwen3-4b/ instead (rq3.results_dir).
 
 Labels every translation with the validated classifier (neighbor.sentiment),
 then, under both flip definitions (rq3.flips):
@@ -32,7 +34,13 @@ results/rq3/statistics.csv holds the remaining tests, from neighbor.stats:
 the difference in repair rates with a 95% Wald interval for paired
 proportions, each substitution's flip rate against the original's and the two
 against each other (exact McNemar), and the flip rate where a clean word was
-lost against where all were carried (exact Fisher), per language and pooled.
+lost against where all were carried (exact Fisher), per language and pooled,
+and the corpus chrF++ of the original translations against NusaX's English
+references, a measure of how well the model translates each language.
+
+repairs.csv also repeats the pooled comparison on the sentences whose three
+translations all ended within the token limit ("all stopped"), since a
+translation that runs to the limit is often the model looping, not translating.
 """
 
 from __future__ import annotations
@@ -46,7 +54,8 @@ from typing import Iterable
 from neighbor.data import load_sentences
 from neighbor.lexicon import contains, tokenize, tokenize_spans
 from neighbor.stats import Estimate, fisher_exact, mcnemar_exact, paired_proportion_difference
-from rq3 import LANGUAGES
+from neighbor.translation import DEFAULT_MODEL, MODELS
+from rq3 import LANGUAGES, results_dir
 from rq3.flips import PRIMARY, ROBUSTNESS, flipped
 from rq3.review import REVIEW, SENTIMENT_REVIEW, dropped, not_sentiment, word_key
 from rq3.sample import clean_matches, find_candidates
@@ -151,10 +160,14 @@ def statistics(rows: list[dict], definition: str) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--translations", type=Path, default=TRANSLATIONS)
-    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--model", choices=sorted(MODELS), default=DEFAULT_MODEL,
+                        help="whose translations to analyse; sets the default --translations and --out")
+    parser.add_argument("--translations", type=Path)
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--device", help="classifier device (default: first available)")
     args = parser.parse_args()
+    args.out = args.out or results_dir(args.model)
+    args.translations = args.translations or results_dir(args.model) / TRANSLATIONS.name
 
     from neighbor.sentiment import LABELS, SentimentClassifier
 
@@ -208,7 +221,8 @@ def main() -> None:
     _write_flip_rates(args.out / "flip_rates.csv", groups)
     _write_repairs(args.out / "repairs.csv", groups, kept)
     _print_word_checks(kept)
-    _write_statistics(args.out / "statistics.csv", kept)
+    references = {str(s.id): s.text["english"] for s in sentences if "english" in s.text}
+    _write_statistics(args.out / "statistics.csv", kept, references)
 
 
 def _write_flip_rates(path: Path, groups: dict) -> None:
@@ -243,6 +257,8 @@ def _write_repairs(path: Path, groups: dict, rows: list) -> None:
             "only indonesian repairs", "only english repairs", "mcnemar p", "broken indonesian", "broken english"]
     by_label = {f"{POOLED} {label}": [r for r in rows if r["label"] == label]
                 for label in ("negative", "neutral", "positive")}
+    ran_on = {(r["language"], r["id"]) for r in rows if r["stopped"] == "0"}
+    by_label[f"{POOLED} stopped"] = [r for r in rows if (r["language"], r["id"]) not in ran_on]
     print("\nRepairs of original flips (only-ind / only-eng are McNemar's discordant pairs)")
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=["definition", "group", *keys])
@@ -260,14 +276,33 @@ def _write_repairs(path: Path, groups: dict, rows: list) -> None:
                       f"{r.get('broken indonesian', 0):>7} {r.get('broken english', 0):>7}")
 
 
-def _write_statistics(path: Path, rows: list) -> None:
-    results = [r for definition in DEFINITIONS for r in statistics(rows, definition)]
+def translation_quality(rows: list[dict], references: dict[str, str]) -> list[dict]:
+    """Corpus chrF++ of the original translations, per language and pooled."""
+    from neighbor.stats import chrf_statistics
+
+    original = [r for r in rows if r["condition"] == "original"]
+    out = []
+    for language in (*LANGUAGES, POOLED):
+        rs = original if language == POOLED else [r for r in original if r["language"] == language]
+        if not rs:
+            continue
+        stats, score = chrf_statistics([r["translation"] for r in rs], [references[r["id"]] for r in rs])
+        out.append({"definition": "", "comparison": "chrF++ of original translations", "group": language,
+                    "value": score(stats.sum(0)), "low": None, "high": None, "p": None,
+                    "counts": f"{len(rs)} sentences"})
+    return out
+
+
+def _write_statistics(path: Path, rows: list, references: dict[str, str]) -> None:
+    quality = translation_quality(rows, references)
+    results = [r for definition in DEFINITIONS for r in statistics(rows, definition)] + quality
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(results[0]))
         writer.writeheader()
         for r in results:
             writer.writerow({**r, **{k: "" if r[k] is None else f"{r[k]:.4f}" for k in ("value", "low", "high")},
-                             "p": f"{r['p']:.4g}"})
+                             "p": "" if r["p"] is None else f"{r['p']:.4g}"})
+    print("\nchrF++ of the original translations: " + ", ".join(f"{r['group']} {r['value']:.1f}" for r in quality))
     print(f"\nOther tests ({path.name}), {PRIMARY}: difference, 95% interval, p")
     for r in results:
         if r["definition"] == PRIMARY:

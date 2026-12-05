@@ -1,0 +1,21 @@
+definition,group,sentences,original flips,repaired indonesian,repaired english,only indonesian repairs,only english repairs,mcnemar p,broken indonesian,broken english
+reference-conditioned,minangkabau,93,10,6,5,1,0,1.0000,2,1
+reference-conditioned,balinese,141,35,16,17,1,2,1.0000,8,6
+reference-conditioned,ngaju,157,45,25,18,10,3,0.0923,6,7
+reference-conditioned,toba_batak,163,62,38,33,10,5,0.3018,8,6
+reference-conditioned,buginese,131,59,31,32,6,7,1.0000,14,11
+reference-conditioned,all,685,211,116,105,28,17,0.1352,38,31
+reference-conditioned,all negative,284,125,68,61,16,9,0.2295,21,18
+reference-conditioned,all neutral,9,3,1,1,0,0,1.0000,5,4
+reference-conditioned,all positive,392,83,47,43,12,8,0.5034,12,9
+reference-conditioned,all stopped,520,140,80,73,17,10,0.2478,25,24
+reference-label,minangkabau,101,12,7,6,1,0,1.0000,4,3
+reference-label,balinese,156,41,16,17,1,2,1.0000,8,7
+reference-label,ngaju,168,50,26,19,10,3,0.0923,7,7
+reference-label,toba_batak,182,75,46,40,12,6,0.2379,9,8
+reference-label,buginese,138,63,32,33,6,7,1.0000,16,13
+reference-label,all,745,241,127,115,30,18,0.1114,44,38
+reference-label,all negative,308,136,73,66,16,9,0.2295,23,22
+reference-label,all neutral,32,15,7,6,2,1,1.0000,7,5
+reference-label,all positive,405,90,47,43,12,8,0.5034,14,11
+reference-label,all stopped,564,162,87,80,18,11,0.2649,29,28
