@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from neighbor.words import GROUPS, LOCAL_ONLY, NAME, NEAR_COGNATE, SHARED, Word
 from rq2.masks import MASK, build, choose, mask, rng_for
-from rq2.translate import jobs
+from rq2.translate import UNMASKED, baseline_jobs, jobs
 
 
 def word(text, index, label, start=0):
@@ -78,6 +78,15 @@ class JobTests(unittest.TestCase):
         kept = jobs(rows, pilot=2)
         self.assertEqual([(r["id"], r["condition"]) for r in kept],
                          [("1", "a"), ("1", "b"), ("2", "a"), ("2", "b")])
+
+    def test_baseline_only_for_languages_without_one(self):
+        masks = build(["javanese", "ngaju"], "test")
+        rows = baseline_jobs(masks, have={"ngaju"})
+        self.assertTrue(rows)
+        self.assertEqual({r["language"] for r in rows}, {"javanese"})
+        self.assertEqual({r["condition"] for r in rows}, {UNMASKED})
+        self.assertEqual(len(rows), len({r["id"] for r in rows}))
+        self.assertTrue(all("___" not in r["source"] for r in rows))
 
 
 if __name__ == "__main__":

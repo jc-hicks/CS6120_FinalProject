@@ -207,14 +207,17 @@ for near-cognates and 91-99% for local-only words.
 **Translation.** `python3 -m rq2.translate` translates every row with
 `neighbor.translation`, the same model, prompt and decoding as RQ3, into
 `results/rq2/masked.csv`, resuming if interrupted; `--pilot 10` does the first
-10 sentences per language. Each distinct masked sentence is translated once.
-The unmasked baseline for the five languages RQ3 did not cover comes from
-`python3 -m rq3.translate --all-sentences --languages acehnese banjarese javanese madurese sundanese`.
-[rq2_translate_colab.ipynb](rq2_translate_colab.ipynb) runs both on Colab and
-then the statistics below.
+10 sentences per language, and `--languages` takes a share of the work. Each
+distinct masked sentence is translated once. Languages without a baseline in
+results/original_translations.csv (the five RQ3 did not cover) also get their
+masked test sentences translated unmasked, as condition `unmasked`.
+[rq2_translate_colab.ipynb](rq2_translate_colab.ipynb) runs it on Colab in two
+shares of about 6-7 T4 hours each, A for RQ3's five languages and B for the
+others, so two accounts can run at once.
 
 **Statistics.** The `masking` command of `neighbor.stats` (below) reads the
-baseline and `results/rq2/masked.csv` directly.
+baseline and the masked files directly:
+`python3 -m neighbor.stats masking results/original_translations.csv results/rq2/masked_A.csv results/rq2/masked_B.csv --out results/rq2/masking.csv`.
 
 ## Shared statistics
 
