@@ -45,6 +45,7 @@ MODELS = {
 DEFAULT_MODEL = "gemma-4-e4b"
 MODEL, REVISION = MODELS[DEFAULT_MODEL]
 FEW_SHOT_PATH = Path(__file__).resolve().parent.parent / "results" / "few_shot.csv"
+SMALL_GPU_BYTES = 20 * 1024**3   # below this, Gemma 4 loads with load_mapped
 MAX_NEW_TOKENS = 256   # the longest English reference is 107 words
 # Gemma 4's per-layer embedding table: one row per token, 5.6 GB in bf16.
 PER_LAYER_EMBEDDINGS = "model.language_model.embed_tokens_per_layer.weight"
@@ -237,8 +238,12 @@ class Translator:
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_id, revision=self.revision, padding_side="left")
         # With accelerate (preinstalled on Colab) the weights load straight onto
         # the device; without it they pass through CPU memory first. Only
-        # Gemma 4 needs the Mac loader; Qwen3-4B (8 GB) fits in memory as it is.
-        if self.device == "mps" and model == DEFAULT_MODEL:
+        # Gemma 4 needs the memory-mapped loader: on a Mac, and on GPUs with
+        # less than 20 GB such as Colab's free T4 (15 GB), where its 16 GB of
+        # weights would not fit. Qwen3-4B (8 GB) fits as it is.
+        small_gpu = (self.device == "cuda"
+                     and torch.cuda.get_device_properties(0).total_memory < SMALL_GPU_BYTES)
+        if model == DEFAULT_MODEL and (self.device == "mps" or small_gpu):
             self.model = load_mapped(self.device)
         elif importlib.util.find_spec("accelerate"):
             self.model = AutoModelForCausalLM.from_pretrained(
