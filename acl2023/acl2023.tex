@@ -103,7 +103,7 @@ We identified local-only sentiment words with a VADER-based polarity rule (Secti
 \section{Methodology}
 \label{sec:method}
 
-All experimental procedures employ inference-only evaluation on Gemma 4 E4B (base model), configured with greedy decoding and five-shot prompting constructed from the training split. To assess generalizability across model families, an off-the-shelf base model utilizing standard architecture (Qwen3-4B-Base; \citealp{qwen3}) is evaluated under identical conditions for RQ3.
+All experimental procedures employ inference-only evaluation on Gemma 4 E4B (base model), configured with greedy decoding and five-shot prompting constructed from the training split. To assess generalizability across model families, a second off-the-shelf base model utilizing standard architecture, the robustness model, is evaluated under identical conditions; for RQ3 this is Qwen3-4B-Base \citep{qwen3}.
 % RQ1 and RQ2: name your second model here.
 
 \paragraph{RQ1.}
@@ -136,7 +136,7 @@ Every language has enough shared, near-cognate and local-only words to mask, and
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{../results/rq3/flip_rates_models.pdf}
-\caption{Proportion of evaluated sentences undergoing sentiment flipping during translation across baseline text and lexical substitution variants (Indonesian vs.\ English), disaggregated by regional language ordered by proximity to Indonesian. Error bars represent 95\% Wilson score intervals; comparative statistical significance is reported in Table~\ref{tab:rq3}.}
+\caption{Proportion of evaluated sentences undergoing sentiment flipping during translation across baseline text and lexical substitution variants (Indonesian vs.\ English), disaggregated by regional language ordered by proximity to Indonesian, for Gemma 4 E4B (left) and Qwen3-4B-Base (right) on a shared scale. Error bars represent 95\% Wilson score intervals \citep{wilson-1927-probable}; comparative statistical significance is reported in Table~\ref{tab:rq3}.}
 \label{fig:rq3}
 \end{figure*}
 
@@ -164,14 +164,14 @@ Robustness: one only ($p$) & 17/14 (0.72) & 30/18 (0.11) \\
 Flip rate (\%): lost\,/\,carried & 24.2/6.1 & 40.4/11.8 \\
 \bottomrule
 \end{tabular}
-\caption{RQ3 evaluation metrics pooled across five regional languages ($N = 685$ evaluated sentences). Repair metrics denote original translation flips successfully resolved via lexical substitution. Significance testing reflects paired McNemar analyses and rate differences across target substitution languages. Robustness checks summarize evaluation against reference classifier labels across the full dataset ($N = 745$).}
+\caption{RQ3 evaluation metrics pooled across five regional languages ($N = 685$ evaluated sentences). Repair metrics denote original translation flips successfully resolved via lexical substitution. Significance testing reflects paired McNemar analyses and rate differences across target substitution languages. Robustness checks summarize evaluation against reference classifier labels across the full dataset ($N = 745$). Lost/carried: flip rates when the original translation omits the lexicon translation of at least one clean sentiment word, or retains them all.}
 \label{tab:rq3}
 \end{table}
 
 \paragraph{RQ3.}
 The Gemma model alters the sentiment classification of 15.5\% of evaluated sentences (106 out of 685), with rates ranging from 3.2\% in Minangkabau to 38.9\% in Buginese (Figure~\ref{fig:rq3}). While flip frequencies are lowest in the language closest to Indonesian and highest in the most distant, the progression across intermediate languages is non-monotonic. For instance, Gemma exhibits lower flip rates in Toba Batak (9.8\%) than in Ngaju (13.4\%), corresponding with higher translation quality in Toba Batak (chrF++ score of 34.8 versus 32.6). In comparison, Qwen3-4B-Base demonstrates lower overall translation quality (chrF++ of 24.7 versus 34.5) and double the flip frequency (30.8\%), with performance metrics degrading monotonically alongside linguistic distance from Indonesian (Appendix~\ref{app:rq3-languages}).
 
-Both lexical substitution strategies yield significant reductions in sentiment flips at comparable rates (Table~\ref{tab:rq3}). Under Gemma, Indonesian lexical replacements repair 56 of the 106 initial flips while introducing 14 new errors; English replacements repair 52 flips while introducing 19 errors (both $p < 0.001$ relative to baseline). Only 28 flips show divergent outcomes between the two methods: 16 repaired exclusively by Indonesian and 12 exclusively by English ($p = 0.57$), reflecting a non-significant mean difference in repair rate of $+3.8$ percentage points (95\% CI: $-6.0$ to $+13.5$). Evaluation on Qwen reveals matching trends, with Indonesian and English substitutes repairing 116 and 105 of 211 flips, respectively. Of the 45 flips repaired by only one language, 28 were resolved by Indonesian and 17 by English ($p = 0.14$; difference of $+5.2$ points, 95\% CI: $-1.0$ to $+11.4$).
+Both lexical substitution strategies yield significant reductions in sentiment flips at comparable rates (Table~\ref{tab:rq3}). Under Gemma, Indonesian lexical replacements repair 56 of the 106 initial flips while introducing 14 new errors; English replacements repair 52 flips while introducing 19 errors (both $p < 0.001$ relative to baseline). Only 28 flips show divergent outcomes between the two methods: 16 repaired exclusively by Indonesian and 12 exclusively by English ($p = 0.57$), reflecting a non-significant difference in repair rate of $+3.8$ percentage points (95\% CI: $-6.0$ to $+13.5$). Evaluation on Qwen reveals matching trends, with Indonesian and English substitutes repairing 116 and 105 of 211 flips, respectively. Of the 45 flips repaired by only one language, 28 were resolved by Indonesian and 17 by English ($p = 0.14$; difference of $+5.2$ points, 95\% CI: $-1.0$ to $+11.4$).
 
 Although both models exhibit a slight descriptive trend favoring Indonesian substitutions, neither effect reaches statistical significance. Calculated confidence intervals rule out an English performance advantage exceeding 6 percentage points for Gemma or 1 point for Qwen, while allowing for a potential Indonesian advantage of up to 11 to 14 points. Due to the limited sample size per language (at most 18 discordant cases), interactions between substitution efficacy and linguistic closeness could not be statistically evaluated.
 
