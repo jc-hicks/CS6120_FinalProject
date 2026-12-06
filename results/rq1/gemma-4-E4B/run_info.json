@@ -1,0 +1,20 @@
+{
+  "model": "google/gemma-4-E4B",
+  "slug": "gemma-4-E4B",
+  "revision_requested": "11b8250ef59eb3ebc5dae7b21144d7b84f2c06dd",
+  "commit": null,
+  "dtype": "bfloat16",
+  "layers": 42,
+  "hidden_size": 2560,
+  "vocab": 262144,
+  "final_norm": "model.language_model.norm",
+  "softcap": 30.0,
+  "sample_seed": 0,
+  "bootstrap_seed": 6120,
+  "words_per_language": 150,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "torch": "2.8.0+cu128",
+  "transformers": "5.24.1",
+  "date": "2026-12-06 06:07",
+  "lens_check_max_gap": 0.11726570129394531
+}

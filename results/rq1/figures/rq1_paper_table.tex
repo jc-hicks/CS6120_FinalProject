@@ -1,0 +1,21 @@
+\begin{tabular}{lrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{Gemma 4 E4B} & \multicolumn{2}{c}{Qwen2.5-7B} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Lang & Close. & Acc. & Gap & Acc. & Gap \\
+\midrule
+min & 0.43 & 42 & +2.1 & 12 & +1.0 \\
+bjn & 0.41 & 30 & +2.4$^*$ & 15 & +0.2 \\
+ban & 0.32 & 25 & +1.7 & 6 & +2.1$^*$ \\
+jav & 0.31 & 57 & +1.2 & 24 & +0.2 \\
+sun & 0.30 & 40 & +1.6$^*$ & 16 & +1.2 \\
+nij & 0.26 & 17 & +1.1 & 16 & $-$0.2 \\
+ace & 0.25 & 11 & +0.8 & 9 & +1.1 \\
+mad & 0.22 & 13 & +2.2$^*$ & 9 & +2.1$^*$ \\
+bbc & 0.18 & 5 & +0.9 & 3 & +1.5$^*$ \\
+bug & 0.14 & 5 & +1.6$^*$ & 1 & +1.2$^*$ \\
+\midrule
+$\rho$ with closeness &  & +0.85 & +0.45 & +0.55 & $-$0.37 \\
+Holm $p$ &  & 0.02 & 1.00 & 0.42 & 0.84 \\
+\bottomrule
+\end{tabular}

@@ -68,6 +68,89 @@ near-cognate or local-only against the Indonesian parallel, for RQ3.
 `neighbor.words` is RQ2's labeler: it labels every word of a sentence, including
 names and numbers.
 
+## RQ1
+
+RQ1 asks whether Indonesian surfaces in a model's layers before English when it
+translates a local word, and more so for languages closer to Indonesian. The
+code is the `rq1` package; results are in `results/rq1/<model>/`
+(`gemma-4-E4B/`, `qwen2.5-7b/`), the figure in `results/rq1/figures/`.
+
+**Models.** The base `google/gemma-4-E4B` (pinned to the same commit as
+`neighbor.translation`) and, as the robustness model, the base
+`Qwen/Qwen2.5-7B`. Both run only in bf16 on a GPU with 20 GB or more: 4-bit
+loading damaged Gemma's predictions and 8-bit was very slow, so there is no
+quantized path. `rq1.lens.lens_parts` finds each model's final norm (Gemma's
+is `model.language_model.norm`, Qwen's `model.norm`), output layer and logit
+soft-capping (Gemma 30.0, Qwen none), and `check_lens` confirms the lens on the
+last hidden state reproduces the model's own logits.
+
+**Words and prompts.** Usable lexicon words (eda/tables/usable_words.csv) are
+kept when the Indonesian and English first tokens differ and the local word's
+first token differs from the Indonesian one, with duplicates skipped; the
+filters use each model's tokenizer. Prompts are five lexicon pairs, never
+sharing the query's Indonesian meaning, then the query. 150 words per
+language, sampled with seed 0; bootstraps use the project seed 6120.
+
+**Notebooks.**
+[rq1/rq1_followup_cluster.ipynb](rq1/rq1_followup_cluster.ipynb) runs
+everything on the Explorer cluster (data in `/home/<user>/nlp_rq1`, model cache
+in `/scratch/<user>/hf_cache`, results in `nlp_rq1/results/<model>/`); set
+`MODEL_KEY` to `"gemma"`, then `"qwen"`, and copy the result folders into
+`results/rq1/`. It carries a copy of the `rq1` modules, because the cluster
+folder holds no repo: edit the modules, then rebuild it with
+`python3 -m rq1.build_notebooks`.
+To run it as a batch job instead of in Jupyter, copy
+[rq1/rq1_cluster_run.py](rq1/rq1_cluster_run.py) (generated the same way, same
+folders) and [rq1/rq1_clusterh200.sh](rq1/rq1_clusterh200.sh) into
+`/home/<user>/nlp_rq1`, put your email in the sbatch file, and run
+`sbatch rq1_clusterh200.sh` there; it runs both models and Cell 10, and
+resubmitting resumes where it stopped.
+[rq1/rq1_followup_local.ipynb](rq1/rq1_followup_local.ipynb) runs the same
+cells on the repo and, without a large enough GPU, only the analysis.
+[rq1/rq1_local.ipynb](rq1/rq1_local.ipynb) is the local version of the first
+cluster notebook, [rq1/rq1_explorer_v2a100.ipynb](rq1/rq1_explorer_v2a100.ipynb).
+
+Each model's folder gets, per word and layer: `main_layer_probs.csv` (local to
+English: Indonesian and English probability and rank, final-layer
+correctness), `control_layer_probs.csv` (local to Indonesian, with English
+never in the prompt) and `similarity.csv` (cosine similarity of the word's
+hidden states to its Indonesian translation and to its best English sense).
+The French noise floor of the proposal is replaced by an unrelated-word
+baseline: each similarity is measured above the local word's similarity to the
+translation of another, unrelated lexicon word. `rq1.analysis.run_all` (Cell 8)
+then writes the layer curves, the rank view, the similarity gaps with 95%
+bootstrap intervals (also on words whose local and Indonesian spellings differ
+by a normalized edit distance of at least 0.5), `peaks.csv` with one row per
+language, and `correlations.csv`. `peaks.csv` is the input of the shared
+correlation command, for the peak layer and for the middle-layer similarity
+gap:
+
+```
+python3 -m neighbor.stats correlation results/rq1/gemma-4-E4B/peaks.csv --x closeness --y sim_gap_mid
+```
+
+**Figure.** `python3 -m rq1.figure` (needs matplotlib) draws an overview of
+RQ1 as a network diagram, one panel per model: the layers, grouped into eight
+blocks, as columns of Indonesian and English nodes between an input and an
+output node. With Cell 10's results, a node is the share of words whose hidden
+state is nearest to that translation (retrieval, printed above the node, one
+scale for both models), the bold path follows the nearer translation, and under
+each block is the share of words whose answer survives swapping in the
+Indonesian or English state (causal patching; "word already read" once even an
+unrelated word no longer breaks the answer). Without Cell 10 the nodes fall
+back to Patchscope read-outs or to the similarity gap. Orange rings show the
+logit lens's P(English) where it can decode, and undecodable blocks are
+hatched. The nodes are measured read-outs, not neurons. It writes
+`results/rq1/figures/rq1_layers.pdf` and `.png`; `--width column` fits one ACL
+column, and `--style strips` draws the earlier strip version.
+
+**Paper figure and table.** `python -m rq1.paper` writes the final paper's
+RQ1 figure (`results/rq1/figures/rq1_paper_layers.pdf`: logit lens, retrieval
+and causal patching by layer for both models), its per-language table
+(`rq1_paper_table.tex`) and every number the text quotes
+(`rq1_paper_numbers.csv`) from `results/rq1/<model>/`. The final paper is in
+[final_submission/](final_submission/) (`latexmk -pdf acl2023.tex` there).
+
 ## RQ3
 
 RQ3 runs on Minangkabau, Balinese, Ngaju, Toba Batak and Buginese (closest to

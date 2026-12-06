@@ -15,3 +15,25 @@ acl2023/*.fls
 acl2023/*.log
 acl2023/*.out
 acl2023/*.synctex.gz
+
+# LaTeX build artifacts of the final paper
+final_submission/*.aux
+final_submission/*.bbl
+final_submission/*.blg
+final_submission/*.fdb_latexmk
+final_submission/*.fls
+final_submission/*.log
+final_submission/*.out
+final_submission/*.synctex.gz
+
+# Local copy of the cluster's RQ1 data folder
+nlp_rq1/
+
+# Per-word RQ1 results (5-13 MB each); the summaries, curves and early_patching.csv
+# that the figures and paper numbers need are kept
+results/rq1/*/main_layer_probs.csv
+results/rq1/*/control_layer_probs.csv
+results/rq1/*/similarity.csv
+results/rq1/*/early_patchscope.csv
+results/rq1/*/early_retrieval.csv
+results/rq1/*/rq1_layer_probs.csv
