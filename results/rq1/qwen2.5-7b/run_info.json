@@ -1,0 +1,20 @@
+{
+  "model": "Qwen/Qwen2.5-7B",
+  "slug": "qwen2.5-7b",
+  "revision_requested": null,
+  "commit": null,
+  "dtype": "bfloat16",
+  "layers": 28,
+  "hidden_size": 3584,
+  "vocab": 152064,
+  "final_norm": "model.norm",
+  "softcap": null,
+  "sample_seed": 0,
+  "bootstrap_seed": 6120,
+  "words_per_language": 150,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "torch": "2.8.0+cu128",
+  "transformers": "5.24.1",
+  "date": "2026-12-06 08:22",
+  "lens_check_max_gap": 0.0
+}
