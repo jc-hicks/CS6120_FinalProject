@@ -269,6 +269,60 @@ and writes
 [results/rq3/local_only_all_sentences.csv](results/rq3/local_only_all_sentences.csv).
 The findings are in [results/rq3/findings.md](results/rq3/findings.md).
 
+## RQ2
+
+RQ2 runs on all ten languages, over the test split.
+
+**Masks.** `python3 -m rq2.masks` writes
+[results/rq2/masks.csv](results/rq2/masks.csv). In every test sentence, for
+each word group of `neighbor.words` (shared, near-cognate, local-only), one
+random word of the group is replaced by `___`, and in a second copy a control
+word is replaced instead. The control comes from the same sentence and from
+another group (never a name or a number), within one character of the masked
+word's length (two if needed, recorded in `tolerance`), and nearest in
+position. Sentences with no such control are left out for that group. Each
+draw is seeded with the project seed and the sentence's language, id and group,
+so the file is reproducible. Masking one word rather than the whole group is
+what makes controls possible: local-only words are most of a sentence in the
+distant languages. It covers 75-98% of test sentences for shared words, 62-92%
+for near-cognates and 91-99% for local-only words.
+
+**Translation.** `python3 -m rq2.translate` translates every row with
+`neighbor.translation`, the same model, prompt and decoding as RQ3, into
+[results/rq2/masked.csv](results/rq2/masked.csv), resuming if interrupted;
+`--pilot 10` does the first 10 sentences per language, and `--languages` takes
+a share of the work. Each distinct masked sentence is translated once.
+[rq2_translate_colab.ipynb](rq2_translate_colab.ipynb) runs it on Colab; the
+full run took about 6 hours on an L4.
+
+**Baseline.** The unmasked translations of the five RQ3 languages are
+[results/original_translations.csv](results/original_translations.csv). Those
+of the other five are
+[results/rq2/baseline.csv](results/rq2/baseline.csv), from
+`python3 -m rq3.translate --all-sentences --languages acehnese banjarese javanese madurese sundanese --out results/rq2/baseline.csv`.
+They are kept apart because `rq3.local_only --all-sentences` reads RQ3's file
+whole. `rq2.translate` translates any language missing from both files
+unmasked as well (condition `unmasked`).
+
+**Statistics.** The `masking` command of `neighbor.stats` (below) writes
+[results/rq2/masking.csv](results/rq2/masking.csv), per language and pooled:
+
+```
+python3 -m neighbor.stats masking results/original_translations.csv results/rq2/baseline.csv results/rq2/masked.csv --out results/rq2/masking.csv
+```
+
+**Checks.** `python3 -m rq2.checks` (about 5 minutes) writes
+[results/rq2/checks.csv](results/rq2/checks.csv): how often each condition's
+translations copy the placeholder; the pooled effects with copies deleted, on
+pairs where neither translation copies it, on pairs where neither word passes
+verbatim into the unmasked translation, and for sentences with few (at most
+two) or many shared words; and Spearman's rho over the ten languages between
+each group's effect and baseline chrF++ or closeness.
+
+**Figures.** `python3 -m rq2.figures` draws the pooled effect per group and
+the shared-word effect against baseline chrF++ into
+[results/rq2/figures/](results/rq2/figures/).
+
 ## Shared statistics
 
 `neighbor.stats` holds the statistics the three RQs share. Its functions take
@@ -297,7 +351,7 @@ group resamples sentence ids, so each NusaX sentence moves with all its
 languages.
 
 ```
-python3 -m neighbor.stats masking results/original_translations.csv results/rq2/masked.csv --out results/rq2/masking.csv
+python3 -m neighbor.stats masking results/original_translations.csv results/rq2/baseline.csv results/rq2/masked.csv --out results/rq2/masking.csv
 ```
 
 It reads CSV files with columns `language`, `id` (the NusaX sentence id),
@@ -326,9 +380,6 @@ For an interval on rho that also reflects how uncertain each language's peak
 layer is, use `bootstrap` with `strata` set to each word's language. Each
 resample then draws words within each language, recomputes every peak, and
 recomputes rho.
-
-RQ1's and RQ2's results do not exist yet. If they come in another form, the
-commands will be changed to read them.
 
 ## Tests
 

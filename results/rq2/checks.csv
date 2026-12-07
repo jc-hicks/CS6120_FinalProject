@@ -1,0 +1,34 @@
+kind,check,group,against,sentences,value,low,high,p
+copy,all,local_only,,3826,0.3050,,,
+copy,all,shared,,3693,0.3788,,,
+copy,all,local_only_control,,3826,0.3570,,,
+copy,all,shared_control,,3693,0.3174,,,
+copy,all,near_cognate,,2921,0.3304,,,
+copy,all,near_cognate_control,,2921,0.3112,,,
+copy,all,all,,20880,0.3342,,,
+effect,all,local_only,,3826,-1.0304,-1.2764,-0.7934,0.0002
+effect,all,near_cognate,,2921,0.3402,0.0653,0.6221,0.0186
+effect,all,shared,,3693,1.1431,0.9204,1.3799,0.0002
+correlation,all,shared,baseline,10,-0.8545,,,0.0029
+correlation,all,shared,closeness,10,-0.5758,,,0.0883
+correlation,all,near_cognate,baseline,10,-0.6606,,,0.0438
+correlation,all,near_cognate,closeness,10,-0.7333,,,0.0202
+correlation,all,local_only,baseline,10,0.3212,,,0.3679
+correlation,all,local_only,closeness,10,0.2848,,,0.4271
+effect,copies deleted,local_only,,3826,-1.0237,-1.2701,-0.7863,0.0002
+effect,copies deleted,near_cognate,,2921,0.3339,0.0578,0.6147,0.0200
+effect,copies deleted,shared,,3693,1.1358,0.9137,1.3725,0.0002
+effect,no copies,local_only,,1828,-0.6682,-0.9852,-0.3570,0.0002
+effect,no copies,near_cognate,,1481,0.4028,0.0390,0.7731,0.0292
+effect,no copies,shared,,1700,0.8890,0.6073,1.1780,0.0002
+effect,no verbatim,local_only,,3421,-0.9239,-1.1841,-0.6768,0.0002
+effect,no verbatim,near_cognate,,2759,0.4427,0.1681,0.7159,0.0024
+effect,no verbatim,shared,,3193,0.9958,0.7624,1.2464,0.0002
+correlation,no verbatim,shared,baseline,10,-0.8182,,,0.0058
+correlation,no verbatim,shared,closeness,10,-0.4182,,,0.2325
+correlation,no verbatim,near_cognate,baseline,10,-0.7333,,,0.0202
+correlation,no verbatim,near_cognate,closeness,10,-0.7818,,,0.0105
+correlation,no verbatim,local_only,baseline,10,0.1758,,,0.6321
+correlation,no verbatim,local_only,closeness,10,0.1152,,,0.7589
+effect,few shared,shared,,938,2.1072,1.5436,2.7006,0.0002
+effect,many shared,shared,,2755,0.9349,0.6961,1.1757,0.0002

@@ -1,0 +1,29 @@
+{
+  "model": "google/gemma-4-E4B",
+  "revision": "11b8250ef59eb3ebc5dae7b21144d7b84f2c06dd",
+  "decoding": {
+    "greedy": true,
+    "max_new_tokens": 256,
+    "stop": "\\n",
+    "dtype": "bfloat16"
+  },
+  "few_shot_ids": [
+    765,
+    152,
+    861,
+    398,
+    952
+  ],
+  "example_prompt": "Translate the following sentences from Balinese to English.\n\nBalinese: Agag gedeg masih yening sebilang wai ngelewatin kemu manten. Cupit, daung arah, macet sampun dados ajengan sewai - wai.\nEnglish: Needing to pass that street everyday is kinda irritating. The narrow, two-way street and its traffic jam have become an everyday occurrence at this point.\n\nBalinese: Pemandangan surabaya ring wengi luar biasa ajenganne jaen utawi hargane masih luar biasa jarak sing terllau joh utawi pemandangane luar biasa lan suasane asik\nEnglish: The night view of Surabaya is extraordinary, the food tastes good and all but the cost is also extraordinary. The distance is not that far but the landscape is outstanding and the ambience is pleasing.\n\nBalinese: Kone ditu lakar kebangun transmart, di sebelah bangunan ento.\nEnglish: I heard they'll build a Transmart there, next to that building\n\nBalinese: Jani sube tusing jaman majanji. Jerone rakyat sampun med alias kesel.\nEnglish: This ain't the time for promises anymore. We the people are tired aka sick of it\n\nBalinese: Kuang pas yening teka ke bandung tanpa nyicipin batagor. Batagor burangrang punika salah satu ane asane jaan lan sausne pun gurih.\nEnglish: You haven't visited Bandung if you haven't tasted any Batagor. Batagor Burangrang is one of the best when it comes to tasty batagor and exceptional sauce.\n\nBalinese: <source sentence>\nEnglish:",
+  "runs": [
+    {
+      "started": "2026-12-06 21:32:17",
+      "translations": 18053,
+      "device": "NVIDIA L4",
+      "batch_size": 16,
+      "torch": "2.14.1+cu130",
+      "transformers": "5.24.0",
+      "python": "3.13.16"
+    }
+  ]
+}
