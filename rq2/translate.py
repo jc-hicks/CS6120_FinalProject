@@ -18,15 +18,18 @@ masked in one is the control of local-only in another), so each distinct
 sentence is translated once and its translation written to every row that
 uses it. Greedy decoding makes this the same as translating each row.
 
-The unmasked baseline for the five RQ3 languages is
-results/original_translations.csv. For any other language, the sentences that
-have masks are also translated unmasked (condition ``unmasked``) into the same
-output, test split only, which neighbor.stats reads as the baseline;
---no-baseline skips them. Runs on separate machines can each take some
---languages and write their own file; neighbor.stats reads several. Then
+The unmasked baseline is results/original_translations.csv for the five RQ3
+languages and results/rq2/baseline.csv for the other five (written by
+``rq3.translate --all-sentences --languages ... --out results/rq2/baseline.csv``;
+kept apart so RQ3's file, which rq3.local_only reads whole, stays as it is).
+For any language in neither, the sentences that have masks are also
+translated unmasked (condition ``unmasked``) into the same output, test split
+only, which neighbor.stats reads as the baseline; --no-baseline skips them.
+Runs on separate machines can each take some --languages and write their own
+file; neighbor.stats reads several. Then
 
     python3 -m neighbor.stats masking results/original_translations.csv \\
-        results/rq2/masked.csv --out results/rq2/masking.csv
+        results/rq2/baseline.csv results/rq2/masked.csv --out results/rq2/masking.csv
 
 With --model, results go to results/rq2/<model>/masked.csv.
 """
@@ -47,7 +50,7 @@ from rq3.translate import _write_metadata, already_done, key
 OUT = Path("results/rq2/masked.csv")
 PILOT_OUT = Path("results/rq2/masked_pilot.csv")
 FIELDS = MASK_FIELDS + ["translation", "stopped"]
-BASELINE = Path("results/original_translations.csv")
+BASELINES = (Path("results/original_translations.csv"), Path("results/rq2/baseline.csv"))
 UNMASKED = "unmasked"
 
 
@@ -91,12 +94,14 @@ def baseline_jobs(masks: list[dict], have: set[str]) -> list[dict]:
     return result
 
 
-def baseline_languages(path: Path = BASELINE) -> set[str]:
-    """Languages that already have unmasked translations in ``path``."""
-    if not path.exists():
-        return set()
-    with open(path, newline="") as f:
-        return {row["language"] for row in csv.DictReader(f)}
+def baseline_languages(paths: tuple[Path, ...] = BASELINES) -> set[str]:
+    """Languages that already have unmasked translations in any of ``paths``."""
+    languages = set()
+    for path in paths:
+        if path.exists():
+            with open(path, newline="") as f:
+                languages |= {row["language"] for row in csv.DictReader(f)}
+    return languages
 
 
 def main() -> None:
@@ -111,7 +116,7 @@ def main() -> None:
     parser.add_argument("--languages", nargs="+", choices=LOCAL_LANGUAGES,
                         help="translate only these languages (default: all in the masks file)")
     parser.add_argument("--no-baseline", action="store_true",
-                        help=f"skip unmasked translations for languages missing from {BASELINE}")
+                        help="skip unmasked translations for languages missing from the baseline files")
     args = parser.parse_args()
     full_out, pilot_out = output_paths(args.model)
     out = args.out or (pilot_out if args.pilot else full_out)
