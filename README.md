@@ -269,6 +269,39 @@ and writes
 [results/rq3/local_only_all_sentences.csv](results/rq3/local_only_all_sentences.csv).
 The findings are in [results/rq3/findings.md](results/rq3/findings.md).
 
+## RQ2
+
+RQ2 runs on all ten languages, over the test split.
+
+**Masks.** `python3 -m rq2.masks` writes
+[results/rq2/masks.csv](results/rq2/masks.csv). In every test sentence, for
+each word group of `neighbor.words` (shared, near-cognate, local-only), one
+random word of the group is replaced by `___`, and in a second copy a control
+word is replaced instead. The control comes from the same sentence and from
+another group (never a name or a number), within one character of the masked
+word's length (two if needed, recorded in `tolerance`), and nearest in
+position. Sentences with no such control are left out for that group. Each
+draw is seeded with the project seed and the sentence's language, id and group,
+so the file is reproducible. Masking one word rather than the whole group is
+what makes controls possible: local-only words are most of a sentence in the
+distant languages. It covers 75-98% of test sentences for shared words, 62-92%
+for near-cognates and 91-99% for local-only words.
+
+**Translation.** `python3 -m rq2.translate` translates every row with
+`neighbor.translation`, the same model, prompt and decoding as RQ3, into
+`results/rq2/masked.csv`, resuming if interrupted; `--pilot 10` does the first
+10 sentences per language, and `--languages` takes a share of the work. Each
+distinct masked sentence is translated once. Languages without a baseline in
+results/original_translations.csv (the five RQ3 did not cover) also get their
+masked test sentences translated unmasked, as condition `unmasked`.
+[rq2_translate_colab.ipynb](rq2_translate_colab.ipynb) runs it on Colab in two
+shares of about 6-7 T4 hours each, A for RQ3's five languages and B for the
+others, so two accounts can run at once.
+
+**Statistics.** The `masking` command of `neighbor.stats` (below) reads the
+baseline and the masked files directly:
+`python3 -m neighbor.stats masking results/original_translations.csv results/rq2/masked_A.csv results/rq2/masked_B.csv --out results/rq2/masking.csv`.
+
 ## Shared statistics
 
 `neighbor.stats` holds the statistics the three RQs share. Its functions take
