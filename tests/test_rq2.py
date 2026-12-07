@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from neighbor.words import GROUPS, LOCAL_ONLY, NAME, NEAR_COGNATE, SHARED, Word
+from rq2.checks import copies, delete_copies, keep_pairs, verbatim
 from rq2.masks import MASK, build, choose, mask, rng_for
 from rq2.translate import UNMASKED, baseline_jobs, jobs
 
@@ -87,6 +88,24 @@ class JobTests(unittest.TestCase):
         self.assertEqual({r["condition"] for r in rows}, {UNMASKED})
         self.assertEqual(len(rows), len({r["id"] for r in rows}))
         self.assertTrue(all("___" not in r["source"] for r in rows))
+
+
+class CheckTests(unittest.TestCase):
+    def test_copies_and_deleting_them(self):
+        self.assertTrue(copies("I ___ it."))
+        self.assertFalse(copies("I like_it."))
+        self.assertEqual(delete_copies("I ___ it ___ ."), "I it.")
+
+    def test_verbatim_matches_whole_words_only(self):
+        self.assertTrue(verbatim("Hotel", "the hotel was nice"))
+        self.assertFalse(verbatim("hot", "the hotel was nice"))
+
+    def test_keep_pairs_keeps_or_drops_both_halves(self):
+        rows = [{"language": "javanese", "id": "1", "condition": c, "translation": t}
+                for c, t in (("shared", "a ___"), ("shared_control", "b"), ("local_only", "c"),
+                             ("local_only_control", "d"))]
+        kept = keep_pairs(rows, lambda m, c: "___" not in m["translation"] + c["translation"])
+        self.assertEqual([r["condition"] for r in kept], ["local_only", "local_only_control"])
 
 
 if __name__ == "__main__":
