@@ -129,7 +129,8 @@ def main() -> None:
             counts = {model: load(results_dir(model) / RATES.name) for model in MODEL_NAMES}
             limit = max(x_limit(c) for c in counts.values())   # one scale, so the panels compare
             # Constrained layout places the legend, titles and shared label itself.
-            fig, axes = plt.subplots(1, len(counts), figsize=(TEXT_WIDTH, 2.6), sharey=True,
+            # 2.2 in tall saves page space; any shorter and a language's bars touch.
+            fig, axes = plt.subplots(1, len(counts), figsize=(TEXT_WIDTH, 2.2), sharey=True,
                                      layout="constrained")
             fig.get_layout_engine().set(w_pad=0.04, wspace=0.08)
             for i, (ax, (model, c)) in enumerate(zip(axes, counts.items())):
