@@ -25,10 +25,10 @@
 \maketitle
 
 \begin{abstract}
-Indonesia's local languages have little NLP data but overlap heavily with Indonesian, which LLMs see far more often in training. A model may thus translate them by recognizing Indonesian fragments rather than understanding them. Using NusaX, we ask whether Indonesian is an intermediary: Is it found in a model's intermediate layers? Does translation depend more on words shared with it? Do sentiment errors arise from local-only words?
-For RQ1, the logit lens never shows Indonesian before English, but early layers of Gemma 4 E4B and Qwen2.5-7B place local words nearer their Indonesian than their English translations, and the Indonesian word's hidden state can stand in for the local word's; closeness to Indonesian predicts accuracy, not these signals.
-For RQ2, masking a word shared with Indonesian lowers Gemma's chrF++ by 1.1 points more than masking a matched control word, near-cognates by 0.3 more and local-only words by 1.0 less, and the reliance on shared words is strongest in the languages the model translates worst.
-For RQ3, replacing local-only sentiment terminology with Indonesian or English equivalents resolves approximately half of translation-induced sentiment shifts. Across both evaluated models, Indonesian substitutions perform comparably to, and do not significantly exceed, English ones.
+Indonesia's local languages have little NLP data but overlap heavily with Indonesian, which LLMs see far more often in training. A model may thus translate them by recognizing Indonesian fragments rather than understanding them. Using the NusaX corpus, we ask whether LLMs process these languages through Indonesian.
+Inside the model (RQ1), the logit lens never shows Indonesian before English, but early layers of Gemma 4 E4B and Qwen2.5-7B place local words nearer their Indonesian than their English translations, and the Indonesian word's hidden state can stand in for the local word's; closeness to Indonesian predicts translation accuracy but not these signals.
+In translation (RQ2), masking a word shared with Indonesian lowers Gemma's chrF++ by 1.1 points more than masking a matched control word, near-cognates by 0.3 more and local-only words by 1.0 less, and the reliance on shared words is strongest in the languages the model translates worst.
+For sentiment (RQ3), replacing local-only sentiment terminology with Indonesian or English equivalents resolves approximately half of translation-induced sentiment shifts. In Gemma and Qwen3-4B alike, Indonesian substitutions perform comparably to, and do not significantly exceed, English ones.
 \end{abstract}
 
 \section{Introduction}
