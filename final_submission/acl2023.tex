@@ -16,6 +16,7 @@
 \usepackage{inconsolata}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{float}
 
 \title{Lost in the Neighbor: Indonesian as a Hidden Pivot in LLM Translation}
 
@@ -40,9 +41,9 @@ Multilingual LLMs often process non-English input through an English-leaning int
 
 We study three questions. When an LLM translates a local-language word into English, does Indonesian surface in its intermediate layers before English, and more so for languages closer to Indonesian (RQ1)? Does translation quality depend more on source words shared with Indonesian than on near-cognates or local-only words (RQ2)? Do sentiment errors concentrate on local-only sentiment words, and does substituting the Indonesian equivalent fix them more than the English one (RQ3)? Our goal is diagnostic: RQ1 observes the model's layers, while RQ2 and RQ3 test its reliance on Indonesian by changing the input.
 
-Our contributions are: (1) a layer-wise analysis of two base LLMs on 1,500 words from ten local languages that combines the logit lens with readers that do not depend on the output vocabulary (representation retrieval, causal patching and Patchscope), with a positive control that reproduces the known English-pivot pattern; (2) a masking analysis with matched controls showing that translation depends more on words shared with Indonesian than on near-cognates or local-only words, most of all in the languages the model translates worst; and (3) a substitution experiment showing that Indonesian and English replacements repair translation-induced sentiment flips at similar rates.
+Our contributions are: (1) a layer-wise analysis of two base LLMs on 1,500 words from ten local languages that combines the logit lens with readers that do not depend on the output vocabulary (representation retrieval, causal patching and Patchscope), with a positive control that reproduces the known English-pivot pattern; (2) a masking analysis with matched controls showing that translation depends more on words shared with Indonesian than on near-cognates or local-only words, most of all in the languages the model translates worst; and (3) a substitution experiment showing that Indonesian and English replacements repair translation-induced sentiment flips at similar rates.\footnote{Code and results: \url{https://github.com/jc-hicks/CS6120_FinalProject}. Interactive playground of the results: \url{https://srinivas142000.github.io/neighbor-playground/}.}
 
-The remainder of this paper is structured as follows: Section~\ref{sec:problem} states the problem and our main idea, Section~\ref{sec:related} situates our research questions within existing literature, Section~\ref{sec:data} details the corpus analysis, Section~\ref{sec:method} outlines the methodology, Section~\ref{sec:results} presents empirical results, Section~\ref{sec:discussion} synthesizes these findings in a unified discussion, and Section~\ref{sec:conclusion} summarizes our primary conclusions.
+Section~\ref{sec:problem} states the problem and main idea, Section~\ref{sec:related} reviews related work, Sections~\ref{sec:data}--\ref{sec:method} describe the data and methods, Section~\ref{sec:results} gives the results, Section~\ref{sec:discussion} discusses them and Section~\ref{sec:conclusion} concludes.
 
 \section{Problem and Main Idea}
 \label{sec:problem}
@@ -57,19 +58,19 @@ We look for the neighbor from two sides. Inside the model (RQ1), we ask whether 
 \label{sec:related}
 
 \paragraph{Data.}
-We build on NusaX \citep{winata-etal-2023-nusax}, in which native speakers translated the same 1,000 Indonesian sentences into ten local languages, released with English translations, sentiment labels and lexicons keyed on Indonesian. Its authors use it to train and benchmark models; we use its parallel design to probe off-the-shelf LLMs, since content is held fixed across languages and only closeness to Indonesian varies. Because the lexicons link local words to English only through Indonesian, the English substitutes in RQ3 are themselves reached through Indonesian.
+We build on NusaX \citep{winata-etal-2023-nusax}, in which native speakers translated the same 1,000 Indonesian sentences into ten local languages, released with English translations, sentiment labels and lexicons keyed on Indonesian. Its authors train and benchmark models on it; we use its parallel design to probe off-the-shelf LLMs, since content is fixed and only closeness to Indonesian varies.
 
 \paragraph{Internal pivots (RQ1).}
-RQ1 reads intermediate layers with the logit lens, which rests on evidence that feed-forward layers build predictions by promoting concepts in the vocabulary space \citep{geva-etal-2022-transformer}. With this method, \citet{wendler-etal-2024-llamas} find that Llama-2's middle layers decode the right meaning but prefer its English form before shifting to the target language; we adopt their code and their first-token filter, and add a third candidate, the neighbor language. Accounts of multilingual processing likewise place English or the model's dominant language at the center: inputs are mapped to an English-centric stage \citep{zhao2024multilingualism} or a semantic hub organized around the dominant language \citep{wu2025semantic}. None considers a related, better-resourced neighbor as the pivot, which is the gap RQ1 addresses. Two further results shape our design. Language identity remains recoverable in shared representations \citep{libovicky-etal-2020-language}, so rather than assuming a single pivot we track Indonesian, English and an unrelated control separately. Language-specific neurons concentrate in the first and last layers \citep{tang-etal-2024-language}, including in decoder models like ours \citep{kojima-etal-2024-multilingual}, so we expect a pivot, if present, in the middle layers. Finally, where \citet{bafna-etal-2025-translation} use the logit lens to locate failures on the target side of translation, we study how the model reads the source. Because the logit lens is unreliable in early layers \citep{belrose2023eliciting}, we add activation patching \citep{meng2022locating} and Patchscopes \citep{ghandeharioun2024patchscopes}, which read a hidden state by transplanting it into another forward pass.
+The logit lens rests on evidence that feed-forward layers promote concepts in the vocabulary space \citep{geva-etal-2022-transformer}. With it, \citet{wendler-etal-2024-llamas} find that Llama-2's middle layers prefer the English form of the answer before switching to the target language; we adopt their code and first-token filter and add a third candidate, the neighbor language. Other accounts also center English or the dominant language \citep{zhao2024multilingualism,wu2025semantic}; none considers a related, better-resourced neighbor as the pivot, the gap RQ1 addresses. Because language identity stays recoverable in shared representations \citep{libovicky-etal-2020-language}, we track Indonesian, English and an unrelated control separately, and because language-specific neurons sit in the first and last layers \citep{tang-etal-2024-language,kojima-etal-2024-multilingual}, we expect a pivot in the middle layers. \citet{bafna-etal-2025-translation} use the lens on the target side of translation; we study the source. Since the lens is unreliable in early layers \citep{belrose2023eliciting}, we add activation patching \citep{meng2022locating} and Patchscopes \citep{ghandeharioun2024patchscopes}.
 
 \paragraph{Neighbor languages as bridges and interference.}
-Prompting LLMs with a related, better-resourced pivot language can help low-resource translation, although gains are modest and inconsistent for close varieties \citep{ramasethu-etal-2026-linguistically}; we ask whether models already route through the neighbor internally, without being told. On the output side, models that understand Kamtapuri well still replace its distinct words with Bengali forms when generating \citep{das-2026-quantifying}. We look for the same interference on the input side, and this result also affects RQ3: untranslated words in an English output can mislead an English classifier, so we count them separately from sentiment flips.
+Prompting with a related pivot language gives modest, inconsistent gains for close varieties \citep{ramasethu-etal-2026-linguistically}; we ask whether models route through the neighbor without being told. On the output side, models replace Kamtapuri words with Bengali forms \citep{das-2026-quantifying}; we look for such interference on the input side.
 
 \paragraph{Vocabulary overlap (RQ2).}
-Pretraining ablations suggest that cross-lingual transfer does not require shared vocabulary \citep{pires-etal-2019-multilingual,k-etal-2020-cross,conneau-etal-2020-emerging}, which argues against our hypothesis. These studies, however, ask what a model needs in order to learn cross-lingual structure, whereas RQ2 asks what a trained model relies on when translating a given sentence, by masking words at inference time. For related languages, increasing subword overlap does improve transfer \citep{patil-etal-2022-overlap}, and Indonesian and its local languages form such a group. Shared tokens help most when they also share meaning \citep{kallini2025false}, which is why we separate exact shared words from near-cognates, among which our labeling finds both true cognates (Minangkabau \textit{kampuang}, Indonesian \textit{kampung}) and false friends (Buginese \textit{maka} `very', Indonesian \textit{makan} `eat').
+Pretraining ablations suggest cross-lingual transfer does not need shared vocabulary \citep{pires-etal-2019-multilingual,k-etal-2020-cross,conneau-etal-2020-emerging}, but they ask what a model needs to learn, whereas RQ2 asks what a trained model relies on at inference. For related languages, subword overlap does improve transfer \citep{patil-etal-2022-overlap}, most when shared tokens share meaning \citep{kallini2025false}, so we separate exact shared words from near-cognates, which include false friends (Buginese \textit{maka} `very', Indonesian \textit{makan} `eat').
 
 \paragraph{Sentiment and word substitution (RQ3).}
-The internal-pivot accounts above give RQ3 its null hypothesis: if local words map straight into an English-leaning concept space \citep{wendler-etal-2024-llamas}, English substitutes should repair errors as well as Indonesian ones, and since translating into English is the easiest final step \citep{bafna-etal-2025-translation}, errors should arise when the model reads a local-only word. RQ3 follows the translate-then-classify pipeline of \citet{mohammad-etal-2016-translation}, who show that even human translation shifts sentiment; we therefore validate our classifier on NusaX's human English references, and trace flips to individual words. The closest intervention to ours is chain-of-dictionary prompting \citep{lu-etal-2024-chain}, which adds word translations beside an unchanged sentence in fixed auxiliary languages; we instead replace the word in place and compare a related neighbor with the target language, isolating whether relatedness, and not just extra lexical information, helps.
+If local words map straight into an English-leaning concept space \citep{wendler-etal-2024-llamas,bafna-etal-2025-translation}, English substitutes should repair errors as well as Indonesian ones; this is RQ3's null hypothesis. We follow the translate-then-classify pipeline of \citet{mohammad-etal-2016-translation}. Chain-of-dictionary prompting \citep{lu-etal-2024-chain} adds word translations beside an unchanged sentence; we replace the word in place and compare the neighbor with the target language.
 
 \section{Data and Exploratory Analysis}
 \label{sec:data}
@@ -77,7 +78,7 @@ The internal-pivot accounts above give RQ3 its null hypothesis: if local words m
 NusaX has 500/100/400 train/validation/test sentences per language; our analysis uses the test split as released, skipping empty cells.
 
 \paragraph{Closeness to Indonesian.}
-We measure closeness as word share, or the fraction of words in a local languages sentence that also appear in the parallel Indonesian sentence, and as sentence-level Jaccard overlap. Jaccard overlap is symmetric, and lets us compare each pair of languages. Both word share and Jaccard overlap rank the languages identically (Table~\ref{tab:eda}), from Minangkabau and Banjarese to Toba Batak and Buginese. Each local language overlaps more with Indonesian than with each other Figure~\ref{fig:pairwise}, Appendix~\ref{app:figures}). This further supports Indonesian being a shared neighbor. The margins are smallest for Buginese (0.080 vs.\ 0.075 with Sundanese) and Javanese (0.192 vs.\ 0.176 with Balinese).
+We measure closeness as word share, the fraction of words in a local sentence that also appear in the parallel Indonesian sentence, and as sentence-level Jaccard overlap, which is symmetric and so compares every pair of languages. Both rank the languages identically (Table~\ref{tab:eda}), from Minangkabau and Banjarese to Toba Batak and Buginese, and every local language overlaps more with Indonesian than with any other local language (Figure~\ref{fig:pairwise}, Appendix~\ref{app:figures}), so Indonesian is a shared neighbor.
 
 \paragraph{Usable words for RQ1.}
 If a local word is spelled like its Indonesian translation, Indonesian in the middle layers would only reflect the input. Keeping lexicon entries whose local and Indonesian forms differ and are single words leaves several hundred words per language (Table~\ref{tab:eda}), fewest for Minangkabau, the closest language; a first-token filter follows in Section~\ref{sec:method}.
@@ -112,14 +113,12 @@ bug & 0.080 & sun & 0.075 & 0.14 & 878 & 55 & 161 \\
 We label each word of a local sentence as \emph{shared} if it appears in the parallel Indonesian sentence, a \emph{near-cognate} if its edit-distance similarity to the closest Indonesian word is at least 0.67, and \emph{local-only} otherwise, excluding names and numbers (4--5\% of words; rules and validation in Appendix~\ref{app:rq2}). These groups track closeness: shared words fall from 38\% of words in Minangkabau to 7\% in Buginese, and local-only words rise from 36\% to 82\%. Every group occurs in most sentences (shared in 75--99\%, near-cognates in 64--94\%).
 
 \paragraph{Sentiment words for RQ3.}
-We identified local-only sentiment words with a VADER-based polarity rule (Section~\ref{app:rq3}). These occur in 23--64\% of test sentences (LO in Table~\ref{tab:eda}). Substitutes often are ambiguous: 52\% of matches map to several headwords. These matches require both the Indonesian and English equivalent to appear in the parallel sentences. This leaves 125--214 sentences per language over all splits. Across the five target languages analyzed for RQ3, two manual filtering rounds eliminated 11 sentences where candidate substitutes did not constitute true semantic equivalents of local terms and 96 sentences where sentiment words exhibited contextually neutral polarity, retaining 745 sentences for analysis (Appendix~\ref{app:rq3-sample}). Labels also rest partly on topic, with 79\% of neutral Indonesian sentences containing no polar headword.
+Local-only sentiment words, found with a VADER-based polarity rule (Section~\ref{app:rq3}), occur in 23--64\% of test sentences (LO in Table~\ref{tab:eda}). Requiring both the Indonesian and English substitute to appear in the parallel sentences leaves 125--214 sentences per language. For the five RQ3 languages, two manual reviews removed 11 sentences with wrong substitutes and 96 whose sentiment words were neutral in context, leaving 745 (Appendix~\ref{app:rq3-sample}).
 
 \section{Methodology}
 \label{sec:method}
 
-All experimental procedures employ inference-only evaluation on Gemma 4 E4B (base model), configured with greedy decoding and five-shot prompting constructed from the training split. To assess generalizability across model families, a second off-the-shelf base model utilizing standard architecture, the robustness model, is evaluated under identical conditions; for RQ3 this is Qwen3-4B-Base \citep{qwen3}.
-For RQ1 it is Qwen2.5-7B \citep{qwen25}; both RQ1 models run in bfloat16 without quantization.
-RQ2 is run on Gemma 4 E4B only.
+All experiments are inference-only on the base model Gemma 4 E4B, with greedy decoding and five-shot prompts from the training split. A second base model from another family checks robustness: Qwen2.5-7B \citep{qwen25} for RQ1 (both in bfloat16, unquantized) and Qwen3-4B-Base \citep{qwen3} for RQ3. RQ2 uses Gemma only.
 
 \paragraph{RQ1.}
 From each language's usable words we keep those whose Indonesian and English translations start with different tokens and sample 150 per language (1,500 per model, fixed seed). The prompt gives five lexicon pairs and then the query, \texttt{Balinese: "<word>" - English: "}; a word counts as correctly translated if the final layer's top token is the first token of one of its English senses. English probability sums over the first tokens of all English senses.
@@ -136,18 +135,20 @@ Correlations with closeness (word share, Table~\ref{tab:eda}) use Spearman's $\r
 \label{sec:rq2method}
 For all ten languages, we replace one randomly chosen word of each group in each test sentence with a placeholder (\texttt{\_\_\_}) and translate the sentence with the five-shot sentence prompt of RQ3. Each mask is paired with a control: another word of the same sentence outside the group (not a name or number), matched on length within one character (two if none is that close) and then on position, since near-cognates are longer than other words (Figure~\ref{fig:wordlength}, Appendix~\ref{app:figures}). We mask one word rather than a whole group, which would leave too few length-matched controls (Appendix~\ref{app:rq2}). This yields 3,693 shared, 2,921 near-cognate and 3,826 local-only pairs.
 
-We score translations with corpus-level chrF++ \citep{popovic-2017-chrf}, which credits morphological variants through character n-grams while staying sensitive to word choice. The \emph{drop} is the unmasked score minus the masked score on the same sentences, and the \emph{effect} of a group is its drop minus its control's drop, so a positive effect means the group matters more than comparable words of the same sentences. We report 95\% bootstrap intervals over sentences (10,000 resamples), two-sided bootstrap $p$-values with Holm correction over the 30 language--group tests, and a pooled estimate that resamples sentence IDs across languages. As robustness checks, we remove copied placeholders from the output, keep only pairs in which neither translation copies the placeholder, and drop pairs in which either word appears verbatim in the unmasked translation.
+We score with corpus-level chrF++ \citep{popovic-2017-chrf}. The \emph{drop} is the unmasked minus the masked score on the same sentences, and a group's \emph{effect} is its drop minus its control's drop, so a positive effect means the group matters more than comparable words. We report 95\% bootstrap intervals over sentences (10,000 resamples), bootstrap $p$-values with Holm correction over the 30 language--group tests, and a pooled estimate. As robustness checks, we delete copied placeholders, keep only pairs where neither translation copies one, and drop pairs where either word appears verbatim in the unmasked translation.
 
 \paragraph{RQ3.}
 \label{app:rq3}
 The lexicon has no polarity labels, so we score each Indonesian headword by the mean VADER valence \citep{hutto-gilbert-2014-vader} of its English translations, counting $|\mathrm{mean}| \geq 0.5$ as polar, and exclude by hand words that are polar only through an unrelated sense, such as \textit{seperti} `like'. This leaves 311 of 477 headwords polar. A matched local word is local-only if it is neither identical to nor, by the RQ2 rule, a near-cognate of any word in the Indonesian parallel sentence or its own headword.
 
-For five regional languages selected to reflect varying degrees of linguistic distance from Indonesian (Minangkabau, Balinese, Ngaju, Toba Batak, and Buginese), each sentence in the RQ3 subset undergoes three translation variants: the original text, a version where local-only sentiment words are substituted with their Indonesian equivalents, and a version where they are substituted with their English equivalents. Substitutes are extracted from parallel Indonesian sentences or English references to preserve contextual sense and syntactic fit (Appendix~\ref{app:rq3-example}). Generated translations are labeled using twitter-roberta-base-sentiment-latest \citep{loureiro-etal-2022-timelms}, which achieves 0.864 classification accuracy on NusaX English test references compared to 0.745 for a bag-of-words baseline model (Appendix~\ref{app:rq3-classifier}).
+For five languages spanning the range of closeness (Minangkabau, Balinese, Ngaju, Toba Batak, Buginese), each RQ3 sentence is translated in three versions: original, with local-only sentiment words replaced by their Indonesian equivalents, and with them replaced by their English equivalents, taken from the parallel sentences so they fit the context (Appendix~\ref{app:rq3-example}). Translations are labeled with twitter-roberta-base-sentiment-latest \citep{loureiro-etal-2022-timelms}, which scores 0.864 accuracy on NusaX's English test references against 0.745 for a bag-of-words baseline (Appendix~\ref{app:rq3-classifier}).
 
-A translation flip is defined as an instance where the assigned sentiment label diverges from the gold label. To prevent classifier error from confounding translation assessment, evaluation is restricted to sentences where the reference sentiment is correctly predicted by the classifier (685 of 745 sentences). As a validation check, evaluation is also conducted across the complete sentence set by comparing translation labels against reference labels. Statistical comparison of repair rates between Indonesian and English substitutions on original flips is performed using exact McNemar tests \citep{mcnemar-1947-note}. Fisher's exact test assesses whether sentiment flips concentrate significantly in translations that drop sentiment words. Permutation tests (stratified by language and gold label) evaluate whether flipped sentences exhibit a higher frequency of local-only words identified by the RQ2 labeler across the broader corpus.
+A \emph{flip} is a translation whose label differs from the gold label. So that classifier errors are not counted as translation errors, we keep sentences whose reference the classifier labels correctly (685 of 745), and also report all 745 against the reference's predicted label. We compare Indonesian and English repairs of the original flips with exact McNemar tests \citep{mcnemar-1947-note}, test whether flips concentrate where a sentiment word is lost with Fisher's exact test, and test whether flipped sentences hold more local-only words with permutation tests stratified by language and gold label.
 
 \section{Results}
 \label{sec:results}
+
+\paragraph{Main findings.} (1) The logit lens shows no Indonesian stage before English, but early layers place local words nearer their Indonesian than their English translations (21\% vs.\ 2\% retrieval at Gemma's layer 4), and in Gemma the Indonesian state keeps the answer correct more often than the English one (96.8\% vs.\ 87.9\%, $p<10^{-9}$). (2) Masking a shared word costs Gemma 1.14 chrF++ more than a matched control, and a local-only word 1.03 less. (3) Indonesian and English substitutes each repair about half of sentiment flips, with no significant difference (56 vs.\ 52 of 106 in Gemma, 116 vs.\ 105 of 211 in Qwen3-4B).
 
 \begin{figure*}[t]
 \centering
@@ -251,15 +252,11 @@ Flip rate (\%): lost\,/\,carried & 24.2/6.1 & 40.4/11.8 \\
 \end{table}
 
 \paragraph{RQ3.}
-The Gemma model alters the sentiment classification of 15.5\% of evaluated sentences (106 out of 685), with rates ranging from 3.2\% in Minangkabau to 38.9\% in Buginese (Figure~\ref{fig:rq3}). The progression across intermediate languages is non-monotonic. For instance, Gemma exhibits lower flip rates in Toba Batak (9.8\%) than in Ngaju (13.4\%), corresponding with higher translation quality in Toba Batak (chrF++ score of 34.8 versus 32.6). In comparison, Qwen3-4B-Base demonstrates lower overall translation quality and double the flip frequency (30.8\%), with performance metrics degrading monotonically alongside linguistic distance from Indonesian (Appendix~\ref{app:rq3-languages}).
+\emph{Flips grow with distance.} Gemma flips the sentiment of 15.5\% of sentences (106 of 685), from 3.2\% in Minangkabau to 38.9\% in Buginese (Figure~\ref{fig:rq3}), though not monotonically: Toba Batak (9.8\%) flips less than Ngaju (13.4\%), matching its better chrF++ (34.8 vs.\ 32.6). Qwen3-4B translates worse and flips twice as often (30.8\%), rising steadily with distance (Appendix~\ref{app:rq3-languages}).
 
-Both lexical substitution strategies yield significant reductions in sentiment flips at comparable rates (Table~\ref{tab:rq3}). Under Gemma, Indonesian lexical replacements repair 56 of the 106 initial flips while introducing 14 new errors; English replacements repair 52 flips while introducing 19 errors (both $p < 0.001$ relative to baseline). Only 28 flips show divergent outcomes between the two methods: 16 repaired exclusively by Indonesian and 12 exclusively by English ($p = 0.57$). Evaluation on Qwen reveals matching trends: of the 45 flips repaired by only one language, 28 were resolved by Indonesian and 17 by English ($p = 0.14$).
+\emph{Both substitutes repair about half the flips, equally.} Indonesian substitutes repair 56 of Gemma's 106 flips (introducing 14 new ones) and English 52 (introducing 19), both $p<0.001$ against the original (Table~\ref{tab:rq3}). Only 28 flips are repaired by one language alone, 16 by Indonesian and 12 by English ($p=0.57$); in Qwen, 28 against 17 ($p=0.14$). The intervals rule out an English advantage above 6 points (Gemma) or 1 point (Qwen) but allow an Indonesian one of up to 11--14 points. The result holds over all 745 sentences and on translations that did not reach Qwen's 256-token limit (Appendix~\ref{app:rq3-quality}); with at most 18 discordant cases per language, we cannot test whether the difference changes with closeness.
 
-Although both models exhibit a slight descriptive trend favoring Indonesian substitutions, neither effect reaches statistical significance. Calculated confidence intervals (Table~\ref{tab:rq3}) rule out an English performance advantage exceeding 6 percentage points for Gemma or 1 point for Qwen, while allowing for a potential Indonesian advantage of up to 11 to 14 points. Due to the limited sample size per language (at most 18 discordant cases), interactions between substitution efficacy and linguistic closeness could not be statistically evaluated.
-
-When counting flips relative to predicted reference labels across all 745 sentences, net differences remain statistically non-significant for Gemma and Qwen (Table~\ref{tab:rq3}). Generation length limits (256 tokens) were reached by Qwen in 324 out of 2,235 translation sequences (Appendix~\ref{app:rq3-quality}). Restricting analysis strictly to completed translations yields consistent results (17 vs.\ 10, $p = 0.25$ for Qwen; 15 vs.\ 10, $p = 0.42$ for Gemma). A single subgroup comparison favored Indonesian under Gemma---specifically negative sentences (13 vs.\ 4, $p = 0.049$)---though this represents one of nine uncorrected exploratory tests and is not strongly mirrored by Qwen (16 vs.\ 9, $p = 0.23$).
-
-Sentiment flips correlate strongly with the omission of local-only sentiment terminology. When a target translation fails to retain a clean sentiment word, the incidence of sentiment flipping increases by a factor of three to four (Table~\ref{tab:rq3}; both $p < 10^{-10}$), a pattern observed consistently across all evaluated languages. Broader corpus analysis shows that Gemma's flipped sentences contain 3.2 percentage points more local-only lexical items than non-flipped sentences of identical language and target label across 4,201 evaluated instances ($p < 0.001$; Appendix~\ref{app:rq3-local}), maintaining a 3.1 point margin when controlling for sentence length. However, the absolute effect size remains modest, and the majority of flips fall outside the scope of lexical substitution, with 641 of 751 total flips occurring in sentences lacking designated clean sentiment words.
+\emph{Flips follow lost sentiment words.} When the translation drops a clean sentiment word, flips are three to four times as frequent (24.2\% vs.\ 6.1\% in Gemma, 40.4\% vs.\ 11.8\% in Qwen; both $p<10^{-10}$). Across 4,201 sentences, Gemma's flipped sentences hold 3.2 points more local-only words than unflipped ones of the same language and label ($p<0.001$; Appendix~\ref{app:rq3-local}). Still, most flips (641 of 751) occur in sentences with no clean sentiment word, beyond the reach of substitution.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -272,7 +269,7 @@ The logit lens finds no Indonesian stage: where it works, it finds English, even
 Gemma's translations rely on the parts of a sentence it can match to Indonesian: shared words matter most and local-only words least, in every language and after the copying checks. This fits an input-side neighbor pivot, but not its prediction that closer languages lean on Indonesian more: per word, reliance is greatest where the model translates worst. Either the model falls back on Indonesian words when it knows little of the local language, or redundancy dilutes the effect in close languages, where a sentence has many shared words (a median of seven in Minangkabau against two in Buginese) and losing one leaves the rest. One-word masking cannot separate these readings; masking several words per group could. Masking also shows which words the output depends on, not how the model processes them; RQ1 is the internal test.
 
 \paragraph{RQ3.}
-Empirical results for RQ3 provide no evidence that language models interpret regional sentiment terminology through an implicit Indonesian pivot. Once local-only terms are replaced with known lexical items, choice of substitution language (Indonesian versus English) exerts minimal impact on translation stability within sample resolution limits. Instead, sentiment flipping primarily aligns with lexical loss during translation. Methodological confounds may affect these observations in opposing directions: English substitutes can be copied verbatim into output sequences (favoring English metrics), whereas Indonesian lexical items within regional sentence structures may align more naturally with model pre-training distributions (favoring Indonesian metrics). Consequently, equivalent repair rates could potentially conceal compensating directional biases.
+RQ3 gives no evidence that models read local sentiment words through Indonesian: once a local-only word is replaced by a known one, the substitute's language barely matters, and flips follow lost sentiment words instead. Two confounds pull in opposite directions, since English substitutes can be copied verbatim into the output while Indonesian ones may fit the local sentence more naturally, so equal repair rates could hide offsetting biases.
 
 \section{Conclusion and Further Work}
 \label{sec:conclusion}
@@ -281,11 +278,13 @@ When translating local words into English, neither Gemma 4 E4B nor Qwen2.5-7B sh
 Masking one word per group against matched controls shows that Gemma 4 E4B's translations depend more on words shared with Indonesian than on local-only words (+1.14 vs.\ $-1.03$ chrF++ relative to controls), with near-cognates in between, and that this reliance is strongest in the languages it translates worst. Further work includes a second model, masking several words per group with controls matched on part of speech and frequency as well as length, and scoring with a metric less tied to surface overlap.
 
 
-Replacing local-only sentiment words with Indonesian or English equivalents successfully addresses approximately half of translation-induced sentiment flips, with both substitution languages performing comparably across evaluated models. Errors concentrate heavily in instances where translation models omit source sentiment terms. Future studies expanding sample coverage across all ten NusaX languages and diverse prompt configurations may clarify whether subtle Indonesian advantages exist. Additional extensions include single-word iterative substitution setups, broader lexicon coverage, evaluation of instruction-tuned and larger model parameter scales, direct source-language sentiment classification, and validation by native speaker annotators.
+Replacing local-only sentiment words with Indonesian or English equivalents repairs about half of translation-induced sentiment flips, equally in both models, and flips concentrate where the translation loses a sentiment word. Covering all ten languages and more prompts could reveal a small Indonesian advantage; further work includes single-word substitution, instruction-tuned and larger models, and native-speaker validation.
+
+Overall, Indonesian is a resource the model draws on, not a stage it passes through: scores on languages close to Indonesian partly reflect what the model knows of Indonesian, and evaluations of these languages should separate the two.
 
 
 \section*{Limitations}
-Several limitations characterize this study. NusaX's local sentences were translated from Indonesian, so translators may have retained Indonesian words, inflating overlap. The lexicon was partly augmented with PanLex and links local words to English only through Indonesian, so some English senses may not fit a given local word. Word-level overlap ignores morphology, so words sharing a root but differing in affixes count as different. Polarity labeling for RQ3 relies on English VADER sentiment scores alongside manual exclusion rules, and qualitative filtering was conducted without native speaker annotation. Statistical comparisons rest on a constrained number of discordant cases (28 and 45 sentences). Furthermore, primary evaluations exclude sentences misclassified in the reference text by the automated classifier, omitting most neutral instances. Code-mixed input prompts also permit verbatim copying of English substitutes into generated outputs. For RQ1, Qwen translates few words correctly, so its patching sample is small for distant languages (one Buginese word); the correlations rest on ten languages; and similarity and retrieval read isolated words rather than words in the translation prompt. RQ2 uses one model and masks one word per group, so its effects are small (about one chrF++ point); controls are matched on length and position but not on part of speech or frequency, so shared words may matter more partly because they are more often content words. Finally, evaluations focus on moderate-scale base language models, and findings may not directly generalize to instruction-aligned architectures or alternative model families.
+NusaX's local sentences were translated from Indonesian, so translators may have kept Indonesian words, inflating overlap. The lexicon was partly augmented with PanLex and links local words to English only through Indonesian, so some English senses may not fit a given local word. Word overlap ignores morphology, so words sharing a root but not affixes count as different. For RQ1, Qwen translates few words correctly, so its patching sample is small for distant languages; correlations rest on ten languages; and similarity and retrieval read isolated words rather than words in the prompt. RQ2 uses one model and masks one word per group, so its effects are small (about one chrF++ point), and controls are not matched on part of speech or frequency. RQ3's polarity labels rest on English VADER scores and manual filtering without native speakers, its comparisons on few discordant cases (28 and 45), and its primary evaluation excludes sentences whose reference the classifier mislabels, most of them neutral. Finally, we study moderate-size base models; findings may not hold for instruction-tuned or other model families.
 
 \bibliography{custom}
 \bibliographystyle{acl_natbib}
@@ -297,14 +296,14 @@ Several limitations characterize this study. NusaX's local sentences were transl
 
 Figure~\ref{fig:pairwise} Shows the word overlap between every pair of languages behind Section~\ref{sec:data}, and Figure~\ref{fig:wordlength} the word lengths behind the length-matched controls of Section~\ref{sec:method}.
 
-\begin{figure}[ht]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=\columnwidth]{../eda/figures/pairwise_similarity.pdf}
 \caption{Sentence-level Jaccard word overlap between every pair of languages on the NusaX test split, sorted by overlap with Indonesian (ind). Every local language overlaps more with Indonesian than with any other local language; the diagonal which represents each language with itself is left blank.}
 \label{fig:pairwise}
 \end{figure}
 
-\begin{figure}[ht]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=\columnwidth]{../eda/figures/rq2_word_length.pdf}
 \caption{Mean length in characters of the words in each RQ2 group on the NusaX test split, with the language closest to Indonesian on the left. Near-cognates are the longest group in every language.}
@@ -320,98 +319,7 @@ Figure~\ref{fig:pairwise} Shows the word overlap between every pair of languages
 
 \paragraph{Late layers.} From layer 23 in Gemma and 22 in Qwen, patching any state, even an unrelated word's, leaves the answer intact (Figure~\ref{fig:rq1}c): by then the answer position has already read the word, so these layers carry no evidence either way.
 
-\section{RQ2 Details}
-\label{app:rq2}
-
-\paragraph{Word groups.} We chose the near-cognate threshold of 0.67 by reading matches at each similarity level: below it, most matches are unrelated words. Words of four letters or fewer must also share their first two letters, which removes pairs such as Balinese \textit{kada} (`not') and Indonesian \textit{rada} (`rather'). A word counts as a name if it is capitalized mid-sentence in the English reference and also appears in the Indonesian sentence. Agreement between near-cognate matches and the lexicon ranges from 23\% (Buginese) to 81\% (Madurese), a lower bound, since many disagreements are true cognates for which the lexicon lists a synonym, such as Acehnese \textit{tulong} and Indonesian \textit{tolong} (`help').
-
-\paragraph{Masks and controls.} Masking whole groups is not feasible: in most languages, only 1--7\% of sentences would have a full set of length-matched controls for local-only words. Controls are length-matched because near-cognates average 6.3--7.4 characters against 4.6--5.9 for the other groups (Figure~\ref{fig:wordlength}). Ties between equally close controls are broken by a seeded random draw. With a matched control required, a mask exists for 75--98\% of test sentences for shared words, 62--92\% for near-cognates and 91--99\% for local-only words.
-
-\section{Detailed RQ3 Analyses}
-\label{app:rq3-details}
-
-Supplementary tables in this section reference the standard language identifiers defined in Table~\ref{tab:eda}.
-
-\subsection{Dataset Construction and Qualitative Review}
-\label{app:rq3-sample}
-
-Manual review was conducted on 112 candidate sentences where a proposed substitute might belong to another word of the sentence, and on every substitute matched via morphological affixes. This step excluded 11 sentences featuring inaccurate lexical replacements (e.g., matching ``kinda'' as an affixed form of ``kind'', or substituting ``horror'' from ``horror movie'' for ``afraid''), while retaining 12 instances with weaker but semantically acceptable matches (such as ``horrible'' for ``bad'').
-
-Contextual analysis of headwords identified 117 occurrences across 28 terms that bore no active sentiment polarity within their specific sentence contexts, including boilerplate sign-offs (e.g., ``terima kasih''), epistemic verbs (``percaya''), and structural nouns (``hal''). Sentences whose clean terms all lacked sentiment (96 instances) were excluded. In 14 cases where non-sentiment terms co-occurred alongside genuine sentiment-bearing items, sentences were retained while non-sentiment tokens were excluded from lexical loss tracking. Expressions of hope (``semoga'') and references to negative events in objective news reporting were preserved as valid sentiment markers. Sensitivity analysis indicates that manual filtering did not alter core conclusions: prior to exclusion, Indonesian and English substitutions repaired 58 and 56 flips, respectively. Per-language counts are detailed in Table~\ref{tab:rq3-sample}.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular}{lrrrrr}
-\toprule
-Lang & Clean & Subst. & No sent. & Kept & Counted \\
-\midrule
-min & 125 & 0 & 24 & 101 & 93 \\
-ban & 175 & 1 & 18 & 156 & 141 \\
-nij & 177 & 4 & 5 & 168 & 157 \\
-bbc & 214 & 4 & 28 & 182 & 163 \\
-bug & 161 & 2 & 21 & 138 & 131 \\
-\midrule
-All & 852 & 11 & 96 & 745 & 685 \\
-\bottomrule
-\end{tabular}
-\caption{RQ3's sample per language: clean sentences, those dropped by the substitution review (Subst.) and by the sentiment review (No sent.), those kept, and those counted under the primary flip definition, whose reference the classifier labels correctly.}
-\label{tab:rq3-sample}
-\end{table}
-
-\subsection{Sentiment Classifier Validation}
-\label{app:rq3-classifier}
-
-Model validation for twitter-roberta-base-sentiment-latest on NusaX English test references is reported in Table~\ref{tab:rq3-classifier}, demonstrating accuracy of 0.864 ($N = 396$); over all splits, accuracy is 0.860 ($N = 989$ reference sentences). A baseline unigram bag-of-words model trained on NusaX English training data achieves 0.745 accuracy (majority baseline: 0.386), with top neutral features reflecting topical entities rather than sentiment markers (e.g., ``toyota'', ``jakarta''). Reduced recall on neutral targets led to the exclusion of 23 neutral sentences under the primary flip filtering criteria.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular}{lrrrr}
-\toprule
-Label & Precision & Recall & F1 & Support \\
-\midrule
-Negative & 0.938 & 0.895 & 0.916 & 153 \\
-Neutral & 0.780 & 0.667 & 0.719 & 96 \\
-Positive & 0.839 & 0.959 & 0.895 & 147 \\
-\midrule
-Accuracy & & & 0.864 & 396 \\
-Macro average & & & 0.844 & 396 \\
-\bottomrule
-\end{tabular}
-\caption{The sentiment classifier on NusaX's English test references.}
-\label{tab:rq3-classifier}
-\end{table}
-
-\subsection{Disaggregated Language Results}
-\label{app:rq3-languages}
-
-Detailed breakdown of sentiment flip distributions corresponding to Figure~\ref{fig:rq3} is provided in Table~\ref{tab:rq3-rates}, with language-specific repair counts in Table~\ref{tab:rq3-repairs} and flip frequencies partitioned by lexical retention in Table~\ref{tab:rq3-lost}.
-
-\begin{table}[ht]
-\centering
-\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrrrrrr}
-\toprule
- & & \multicolumn{3}{c}{Gemma 4 E4B} & \multicolumn{3}{c}{Qwen3-4B} \\
-\cmidrule(lr){3-5}\cmidrule(lr){6-8}
-Lang & $n$ & Orig. & Ind. & Eng. & Orig. & Ind. & Eng. \\
-\midrule
-min & 93 & 3.2 & 3.2 & 2.2 & 10.8 & 6.5 & 6.5 \\
-ban & 141 & 10.6 & 5.7 & 9.2 & 24.8 & 19.1 & 17.0 \\
-nij & 157 & 13.4 & 8.3 & 10.8 & 28.7 & 16.6 & 21.7 \\
-bbc & 163 & 9.8 & 4.9 & 6.7 & 38.0 & 19.6 & 21.5 \\
-bug & 131 & 38.9 & 24.4 & 22.9 & 45.0 & 32.1 & 29.0 \\
-\midrule
-All & 685 & 15.5 & 9.3 & 10.7 & 30.8 & 19.4 & 20.0 \\
-\bottomrule
-\end{tabular}
-\caption{Flip rates (\%) of the counted sentences: original, and with Indonesian or English substitutes.}
-\label{tab:rq3-rates}
-\end{table}
-
-\begin{table*}[ht]
+\begin{table*}[!t]
 \centering
 \small
 \setlength{\tabcolsep}{5pt}
@@ -434,34 +342,78 @@ All & 106 & 56 / 52 & 16 / 12 & 0.57 & 211 & 116 / 105 & 28 / 17 & 0.14 \\
 \label{tab:rq3-repairs}
 \end{table*}
 
-\begin{table*}[ht]
+\section{RQ2 Details}
+\label{app:rq2}
+
+\paragraph{Word groups.} We chose the near-cognate threshold of 0.67 by reading matches at each similarity level: below it, most matches are unrelated words. Words of four letters or fewer must also share their first two letters, which removes pairs such as Balinese \textit{kada} (`not') and Indonesian \textit{rada} (`rather'). A word counts as a name if it is capitalized mid-sentence in the English reference and also appears in the Indonesian sentence. Agreement between near-cognate matches and the lexicon ranges from 23\% (Buginese) to 81\% (Madurese), a lower bound, since many disagreements are true cognates for which the lexicon lists a synonym, such as Acehnese \textit{tulong} and Indonesian \textit{tolong} (`help').
+
+\paragraph{Masks and controls.} Masking whole groups is not feasible: in most languages, only 1--7\% of sentences would have a full set of length-matched controls for local-only words. Controls are length-matched because near-cognates average 6.3--7.4 characters against 4.6--5.9 for the other groups (Figure~\ref{fig:wordlength}). Ties between equally close controls are broken by a seeded random draw. With a matched control required, a mask exists for 75--98\% of test sentences for shared words, 62--92\% for near-cognates and 91--99\% for local-only words.
+
+\section{Detailed RQ3 Analyses}
+\label{app:rq3-details}
+
+\subsection{Dataset Construction and Qualitative Review}
+\label{app:rq3-sample}
+
+Manual review was conducted on 112 candidate sentences where a proposed substitute might belong to another word of the sentence, and on every substitute matched via morphological affixes. This step excluded 11 sentences featuring inaccurate lexical replacements (e.g., matching ``kinda'' as an affixed form of ``kind'', or substituting ``horror'' from ``horror movie'' for ``afraid''), while retaining 12 instances with weaker but semantically acceptable matches (such as ``horrible'' for ``bad'').
+
+Contextual analysis of headwords identified 117 occurrences across 28 terms that bore no active sentiment polarity within their specific sentence contexts, including boilerplate sign-offs (e.g., ``terima kasih''), epistemic verbs (``percaya''), and structural nouns (``hal''). Sentences whose clean terms all lacked sentiment (96 instances) were excluded. In 14 cases where non-sentiment terms co-occurred alongside genuine sentiment-bearing items, sentences were retained while non-sentiment tokens were excluded from lexical loss tracking. Expressions of hope (``semoga'') and references to negative events in objective news reporting were preserved as valid sentiment markers. Sensitivity analysis indicates that manual filtering did not alter core conclusions: prior to exclusion, Indonesian and English substitutions repaired 58 and 56 flips, respectively. Per-language counts are detailed in Table~\ref{tab:rq3-sample}.
+
+\begin{table}[H]
 \centering
 \small
-\begin{tabular}{lrrrrrr}
+\begin{tabular}{lrrrrr}
 \toprule
- & \multicolumn{3}{c}{Gemma 4 E4B} & \multicolumn{3}{c}{Qwen3-4B} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Lang & Lost & Carried & $p$ & Lost & Carried & $p$ \\
+Lang & Clean & Subst. & No sent. & Kept & Counted \\
 \midrule
-min & 2/35 (5.7) & 1/58 (1.7) & 0.55 & 8/50 (16.0) & 2/43 (4.7) & 0.10 \\
-ban & 11/44 (25.0) & 4/97 (4.1) & 0.0005 & 28/75 (37.3) & 7/66 (10.6) & 0.0003 \\
-nij & 17/90 (18.9) & 4/67 (6.0) & 0.019 & 38/96 (39.6) & 7/61 (11.5) & 0.0001 \\
-bbc & 12/81 (14.8) & 4/82 (4.9) & 0.038 & 54/122 (44.3) & 8/41 (19.5) & 0.005 \\
-bug & 44/105 (41.9) & 7/26 (26.9) & 0.18 & 56/113 (49.6) & 3/18 (16.7) & 0.010 \\
+min & 125 & 0 & 24 & 101 & 93 \\
+ban & 175 & 1 & 18 & 156 & 141 \\
+nij & 177 & 4 & 5 & 168 & 157 \\
+bbc & 214 & 4 & 28 & 182 & 163 \\
+bug & 161 & 2 & 21 & 138 & 131 \\
 \midrule
-All & 86/355 (24.2) & 20/330 (6.1) & $<$0.001 & 184/456 (40.4) & 27/229 (11.8) & $<$0.001 \\
+All & 852 & 11 & 96 & 745 & 685 \\
 \bottomrule
 \end{tabular}
-\caption{Flips among counted sentences whose original translation lost at least one clean word or carried them all (\% in parentheses), with two-sided Fisher exact $p$.}
-\label{tab:rq3-lost}
-\end{table*}
+\caption{RQ3's sample per language: clean sentences, those dropped by the substitution review (Subst.) and by the sentiment review (No sent.), those kept, and those counted under the primary flip definition, whose reference the classifier labels correctly.}
+\label{tab:rq3-sample}
+\end{table}
+
+\subsection{Sentiment Classifier Validation}
+\label{app:rq3-classifier}
+
+The classifier scores 0.864 on NusaX's English test references (Table~\ref{tab:rq3-classifier}; $N = 396$) and 0.860 over all splits ($N = 989$). A baseline unigram bag-of-words model trained on NusaX English training data achieves 0.745 accuracy (majority baseline: 0.386), with top neutral features reflecting topical entities rather than sentiment markers (e.g., ``toyota'', ``jakarta''). Reduced recall on neutral targets led to the exclusion of 23 neutral sentences under the primary flip filtering criteria.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Label & Precision & Recall & F1 & Support \\
+\midrule
+Negative & 0.938 & 0.895 & 0.916 & 153 \\
+Neutral & 0.780 & 0.667 & 0.719 & 96 \\
+Positive & 0.839 & 0.959 & 0.895 & 147 \\
+\midrule
+Accuracy & & & 0.864 & 396 \\
+Macro average & & & 0.844 & 396 \\
+\bottomrule
+\end{tabular}
+\caption{The sentiment classifier on NusaX's English test references.}
+\label{tab:rq3-classifier}
+\end{table}
+
+\subsection{Disaggregated Language Results}
+\label{app:rq3-languages}
+
+Per-language flip rates are shown in Figure~\ref{fig:rq3}, and Table~\ref{tab:rq3-repairs} gives the repair counts per language.
 
 \subsection{Translation Performance Metrics}
 \label{app:rq3-quality}
 
-Table~\ref{tab:rq3-quality} details chrF++ translation quality scores \citep{popovic-2017-chrf} for baseline outputs across the 745 retained sentences, alongside truncation counts resulting from the 256-token limit. Untranslated sentiment terms were tracked independently: Gemma left no target clean word untranslated in original and Indonesian variants, whereas Qwen retained untranslated terms in 6 baseline and 2 Indonesian translations.
+Table~\ref{tab:rq3-quality} gives chrF++ of the original translations of the 745 sentences and how many reached the 256-token limit. Untranslated sentiment terms were tracked independently: Gemma left no target clean word untranslated in original and Indonesian variants, whereas Qwen retained untranslated terms in 6 baseline and 2 Indonesian translations. Restricted to translations below the token limit, Indonesian still does not beat English significantly (17 vs.\ 10, $p = 0.25$ for Qwen; 15 vs.\ 10, $p = 0.42$ for Gemma). Of nine uncorrected exploratory subgroup tests, one favors Indonesian in Gemma, negative sentences (13 vs.\ 4, $p = 0.049$), and Qwen does not clearly mirror it (16 vs.\ 9, $p = 0.23$).
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
@@ -487,9 +439,9 @@ All & 34.5 & 24.7 & 39 / 2,235 & 324 / 2,235 \\
 \subsection{Qualitative Translation Example}
 \label{app:rq3-example}
 
-Table~\ref{tab:rq3-example} presents a sample Ngaju training sentence (negative polarity) illustrating a baseline translation flip under Gemma 4 E4B that is successfully resolved by both Indonesian and English lexical substitutions. Corresponding English reference: ``It's so hard to understand people who think they're always right.''
+Table~\ref{tab:rq3-example} shows a negative Ngaju sentence whose flip under Gemma 4 E4B both substitutes repair. English reference: ``It's so hard to understand people who think they're always right.''
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{@{}lp{0.74\columnwidth}@{}}
@@ -511,27 +463,6 @@ English & \raggedright\textit{Hard tutu mengerti ulun je merasa selalu bujur} \t
 \subsection{Distribution of Local-Only Words Across Sentences}
 \label{app:rq3-local}
 
-Table~\ref{tab:rq3-local} compares the relative frequency of local-only words between flipped and non-flipped translations generated by Gemma 4 E4B across the full five-language corpus. Permutation tests (10,000 iterations) stratified by language and target polarity reveal a $+3.5$ percentage point elevation in local-only word frequency among flipped sentences outside the clean sample ($N = 3{,}508$, $p < 0.001$), maintaining a $+3.4$ point margin when controlling for sentence length. Within the clean subset, the observed difference is $+1.5$ points ($p = 0.23$).
-
-\begin{table}[ht]
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrrr}
-\toprule
-Lang & Flips & Flipped & Not & Diff. & $p$ \\
-\midrule
-min & 65/846 & 39.0 & 38.5 & $-0.5$ & 0.78 \\
-ban & 88/845 & 69.1 & 63.7 & $+5.5$ & 0.002 \\
-nij & 180/820 & 74.1 & 69.2 & $+5.2$ & $<$0.001 \\
-bbc & 115/845 & 80.6 & 80.8 & $+1.1$ & 0.37 \\
-bug & 303/845 & 87.0 & 83.9 & $+3.1$ & $<$0.001 \\
-\midrule
-All & 751/4,201 & & & $+3.2$ & $<$0.001 \\
-\bottomrule
-\end{tabular}
-\caption{Share of local-only words (\%) in flipped and unflipped (Not) sentences, and their difference in points within language and gold label.}
-\label{tab:rq3-local}
-\end{table}
+We compare the share of local-only words in Gemma 4 E4B's flipped and unflipped translations over the full five-language corpus (751 flips in 4,201 sentences; per language, from $-0.5$ points in Minangkabau to $+5.5$ in Balinese). Permutation tests (10,000 iterations) stratified by language and target polarity reveal a $+3.5$ percentage point elevation in local-only word frequency among flipped sentences outside the clean sample ($N = 3{,}508$, $p < 0.001$), maintaining a $+3.4$ point margin when controlling for sentence length. Within the clean subset, the observed difference is $+1.5$ points ($p = 0.23$).
 
 \end{document}
